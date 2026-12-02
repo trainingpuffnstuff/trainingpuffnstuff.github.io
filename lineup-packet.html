@@ -1469,7 +1469,7 @@ function pagesFor() {
     else notes = notesBox(false);
   }
   let usedH = Math.max(pg.ch[0], pg.ch[1]);
-  for (const part of [mineHTML(), notes]) {
+  for (const part of [notes]) {
     if (!part) continue;
     const h = measure(part) + 10;
     if (usedH + h > pg.avail && usedH > 0) { pg = fresh(); pages.push(pg); usedH = 0; }
@@ -1478,13 +1478,15 @@ function pagesFor() {
   const out = pages.map((p) => ({ quote: true, c: `${p.head ? headHTML() : `<div class="sp-head"><span class="k">LINE UP SHEET (CONTINUED)</span><span class="e">${esc(EV.event)}</span></div>`}<div class="cols"><div class="col">${p.cols[0].join("")}</div><div class="col">${p.cols[1].join("")}</div></div>${p.tail}` }));
   const phHead = `<div class="sp-head"><span class="k">HOW IT SHOULD LOOK</span><span class="e">${esc([EV.event, EV.date].filter(clean).join(" · "))}</span></div>`;
   const phH = measure(phHead);
-  let cur = [], used = phH;
+  // the assignment box always opens the back: its own page, photos follow under it
+  const mine = mineHTML() + phHead;
+  let cur = [mine], used = measure(mine) + 10, first = true;
   for (const sec of photoSections(blocks)) {
     const h = measure(sec);
-    if (used + h > PAGE_H && cur.length) { out.push({ quote: false, c: phHead + cur.join("") }); cur = []; used = phH; }
+    if (used + h > PAGE_H && cur.length > 1) { out.push({ quote: false, c: (first ? "" : phHead) + cur.join("") }); first = false; cur = []; used = phH; }
     cur.push(sec); used += h;
   }
-  if (cur.length) out.push({ quote: false, c: phHead + cur.join("") });
+  if (cur.length) out.push({ quote: false, c: (first ? "" : phHead) + cur.join("").replace(cur.length === 1 && first ? phHead : "\u0000", "") });
   const n = out.length;
   const foot = (i) => `<div class="pfoot"><span>${esc([EV.seo, EV.event].filter(clean).join(" · "))}</span><span>Page ${i + 1} of ${n}</span></div>`;
   return out.map((p, i) => `<div class="page"><div class="pin">${p.c}</div>${p.quote ? `<div class="quote">${esc(quoteFor(EV))}</div>` : ""}${foot(i)}</div>`);
