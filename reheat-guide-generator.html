@@ -196,7 +196,7 @@ const LIBRARY = [
   {keys:["fire roasted vegetable","roasted vegetable","grilled vegetable"], section:"heat", ok:true, dir:"Remove the lid and heat 15 to 20 minutes, stirring halfway."},
   {keys:["mushroom and onion","mushrooms and onion"], section:"heat", ok:true, dir:"Remove the lid and heat 12 to 15 minutes, stirring halfway."},
   {keys:["broccoli","broccolini","asparagus","haricot vert","snap pea"], section:"heat", ok:true, dir:"Remove the lid and heat 10 to 15 minutes, tossing halfway."},
-  {keys:["artisan bread","bread and butter"], section:"heat", ok:true, dir:"Remove the lid and warm on the top rack 8 to 10 minutes. Set out the butter to soften."},
+  {keys:["artisan bread","bread and butter"], section:"heat", ok:true, dir:"Warm in the oven 8 to 10 minutes. Set out the butter to soften."},
   // Hors d'oeuvres
   {keys:["shrimp and grit","shrimp and grits"], section:"heat", ok:false, dir:(d)=>"Remove the lid and heat the grit cakes 10 to 12 minutes, until hot."+(/gravy/i.test(d)?" If the Creole gravy came on the side, warm it in a saucepan.":"")+" Just before serving, top each cake with "+(/gravy/i.test(d)?"gravy and ":"")+"a shrimp."},
   {keys:["salmon cake","fish cake","cod cake","shrimp cake"], section:"heat", ok:false, dir:(d)=>"Remove the lid and heat 10 to 12 minutes, until hot."+sauceSide(d)},
@@ -253,7 +253,7 @@ const LIBRARY = [
   {keys:["green bean"], section:"heat", ok:true, dir:"Remove the lid and heat 20 to 25 minutes until heated through."},
   {keys:["whipped","mashed potato"], section:"heat", ok:true, dir:"Remove the lid and heat 12 to 16 minutes, stirring halfway, until 165°F."},
   {keys:["gravy","au jus"], section:"heat", ok:true, dir:"Warm in a saucepan over low heat 5 to 7 minutes, stirring."},
-  {keys:["focaccia","dinner roll","rolls"], section:"heat", ok:true, dir:"Remove the lid and warm on the top rack 10 to 15 minutes. Set out the butter to soften."},
+  {keys:["focaccia","dinner roll","rolls"], section:"heat", ok:true, dir:"Warm in the oven 10 to 15 minutes. Set out the butter to soften."},
   {keys:["short rib"], section:"heat", ok:false, dir:"If the jus came on the side, pour it over first. Heat with the foil lid on 25 to 30 minutes, until 165°F. Spoon the jus over before serving."},
   {keys:["salmon"], section:"heat", ok:true, dir:(d)=>"Heat at 375°F with the foil lid on for 12 to 16 minutes, until 145°F."+(/relish/i.test(d)?" Serve the relish cold.":"")},
   {keys:["rollatini"], section:"heat", ok:false, dir:"Heat with the foil lid on 25 to 30 minutes, until 165°F. Remove the lid for the last 5 minutes."},
@@ -330,7 +330,7 @@ const RULES = [
   {why:"Sliced or roasted proteins: covered tightly to 165°F, like the turkey and ham", re:/chicken|turkey|pork|ham\b|beef|steak|brisket|tenderloin|lamb|veal|duck|sausage|meat|protein|cutlet|tofu/, section:"heat",
    dir:(n,d)=>"Heat with the foil lid on 15 to 20 minutes, until 165°F."+sauceSide(d)},
   {why:"Breads: warmed uncovered, like the focaccia", re:/bread|roll\b|rolls|biscuit|focaccia|cornbread|naan|pita|baguette/, section:"heat",
-   dir:()=>"Remove the lid and warm on the top rack 8 to 10 minutes."},
+   dir:()=>"Warm in the oven 8 to 10 minutes."},
   {why:"Sauces and dips: warmed and stirred, like the gravy and dips", re:/gravy|jus\b|sauce|queso|fondue|\bdip\b|soup|bisque|chowder/, section:"heat",
    dir:()=>"Warm in a saucepan over low heat, stirring, until hot. Or heat with the foil lid on 15 to 20 minutes, stirring halfway."}
 ];
