@@ -115,15 +115,82 @@ const SEAL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKsAAACrCAYAAAAZ6GwZ
 // Reheat library. section: heat | assemble | ready.  ok:false = draft, not chef approved.
 // keys are matched against the menu item name (longest match wins).
 const LIBRARY = [
+
+  // ===== Core delivery menu (Dec 2026 PnS Delivery Menu) =====
+  // Platters
+  {keys:["deviled egg"], section:"ready", ok:false, dir:"Keep chilled until serving."},
+  {keys:["chips and dip"], section:"ready", ok:false, dir:"Remove the lids and set out. Keep the dips chilled until serving."},
+  {keys:["fruit and cheese"], section:"ready", ok:false, dir:"Remove the lid and set out 15 to 20 minutes before serving so the cheese softens."},
+  {keys:["crudite","crudites"], section:"ready", ok:false, dir:"Keep chilled. Set out with the green goddess vinaigrette."},
+  {keys:["antipasti"], section:"ready", ok:true, dir:"Remove the lid and set out."},
+  {keys:["tenderloin mini","tenderloin slider"], section:"ready", ok:false, dir:"Serve chilled or at room temperature."},
+  {keys:["chilled shrimp","shrimp cocktail"], section:"ready", ok:false, dir:(d)=>"Keep chilled until serving. Set out with the "+(/remoulade/i.test(d)?"cocktail sauce and remoulade":"cocktail sauce")+"."},
+  {keys:["grazers","trail mix","snack mix"], section:"ready", ok:false, dir:"Open and set out."},
+  {keys:["tea sandwich","finger sandwich"], section:"ready", ok:false, dir:"Keep chilled until serving."},
+  {keys:["cupcake"], section:"ready", ok:false, dir:"Serve at room temperature."},
+  {keys:["honey smoked salmon","smoked salmon display","smoked salmon platter"], section:"ready", ok:false, dir:"Keep chilled. Set out with the cream cheese, garnishes and bagel chips."},
+  // Breakfast
+  {keys:["pastries","croissant","morning bread"], section:"ready", ok:false, dir:"Serve at room temperature. To warm croissants, heat uncovered 3 to 5 minutes."},
+  {keys:["bread pudding"], section:"heat", ok:false, dir:"Heat uncovered 10 to 15 minutes, until warm through. Drizzle with the maple just before serving."},
+  {keys:["quiche"], section:"heat", ok:false, dir:"Heat uncovered 15 to 20 minutes, until hot in the center. Rest 5 minutes before slicing."},
+  {keys:["frittata","strata","egg bake"], section:"heat", ok:false, dir:"Cover loosely with foil and heat 15 to 20 minutes, until hot in the center."},
+  {keys:["bagel"], section:"ready", ok:false, dir:"Serve at room temperature with the cream cheese."},
+  {keys:["fruit salad"], section:"ready", ok:false, dir:"Keep chilled until serving."},
+  {keys:["fruit display","fruit platter","fruit tray"], section:"ready", ok:false, dir:(d)=>"Keep chilled until serving."+(/yogurt/i.test(d)?" Set out with the honey yogurt.":"")},
+  {keys:["parfait"], section:"ready", ok:false, dir:"Keep chilled until serving."},
+  {keys:["crumb cake","coffee cake","muffin","scone","danish"], section:"ready", ok:false, dir:"Serve at room temperature."},
+  {keys:["bacon","sausage","breakfast meat","canadian bacon"], section:"heat", ok:false, dir:"Heat uncovered 8 to 10 minutes, until hot."},
+  {keys:["avocado toast"], section:"assemble", ok:false, dir:"Just before serving, spread the avocado on the toasts and add the toppings."},
+  {keys:["smashed potato"], section:"heat", ok:false, dir:"Heat uncovered 12 to 15 minutes, until the edges crisp again."},
+  {keys:["smoked salmon toast"], section:"assemble", ok:false, dir:"Just before serving, spread the lemon herb cream cheese on the ciabatta, then top with smoked salmon, pickled onion, capers and dill."},
+  {keys:["breakfast sandwich"], section:"heat", ok:false, dir:"Wrap loosely in foil and heat 10 to 12 minutes, until the cheese melts."},
+  // Boxed lunch and buffet
+  {keys:["sandwich","wrap","turkey and provolone","slow roast beef","ham and swiss","green goddess crunch"], section:"ready", ok:false, dir:"Keep chilled until serving."},
+  {keys:["tuna salad","chicken salad","egg salad"], section:"ready", ok:false, dir:"Keep chilled until serving."},
+  {keys:["caesar","caesar salad","greek salad","cobb","cobb salad","garden salad","winter greens"], section:"ready", ok:true, dir:"Keep cold. Toss with the dressing just before serving, or serve it on the side."},
+  {keys:["pasta salad","fusilli","potato salad","two potato","watermelon feta","tomato watermelon"], section:"ready", ok:false, dir:"Keep chilled until serving."},
+  // Hot entrees
+  {keys:["frenched chicken","pan roasted chicken"], section:"heat", ok:false, dir:"Cover with foil and heat 20 to 25 minutes, until 165°F. Spoon the mornay over before serving."},
+  {keys:["romesco"], section:"heat", ok:false, dir:"Cover with foil and heat 20 to 25 minutes, until 165°F."},
+  {keys:["meatloaf"], section:"heat", ok:false, dir:"Cover with foil and heat 25 to 30 minutes, until 165°F."},
+  {keys:["chile verde","chili verde","carnitas","pulled pork"], section:"heat", ok:false, dir:"Cover with foil and heat 25 to 30 minutes, stirring halfway, until 165°F."},
+  {keys:["roast salmon","roasted salmon"], section:"heat", ok:false, dir:(d)=>"Keep the foil lid on and heat at 375°F for 12 to 16 minutes, until 145°F."+(/crunch|coconut/i.test(d)?" Sprinkle the coconut chile crunch over after heating.":"")+(/relish/i.test(d)?" Serve the relish cold.":"")},
+  {keys:["hearts of palm cake","palm cake"], section:"heat", ok:false, dir:(d)=>"Heat uncovered 12 to 15 minutes, until hot."+(/coulis/i.test(d)?" Serve the red pepper coulis on the side.":"")},
+  {keys:["risotto cake"], section:"heat", ok:false, dir:"Heat uncovered 12 to 15 minutes, until hot."},
+  // Sides
+  {keys:["fingerling","basted red potato","roasted potato","red potato"], section:"heat", ok:false, dir:"Heat uncovered 15 to 20 minutes, stirring halfway."},
+  {keys:["cheddar and chive potato","scalloped","au gratin","potatoes gratin"], section:"heat", ok:false, dir:"Cover with foil and heat 20 to 25 minutes, until 165°F. Uncover for the last 5 minutes."},
+  {keys:["cilantro rice","rice"], section:"heat", ok:false, dir:"Cover with foil and heat 15 to 20 minutes, stirring halfway, until 165°F."},
+  {keys:["couscous"], section:"heat", ok:false, dir:"Cover with foil and heat 10 to 15 minutes, fluffing with a fork halfway. Also good at room temperature."},
+  {keys:["fire roasted vegetable","roasted vegetable","grilled vegetable"], section:"heat", ok:false, dir:"Heat uncovered 15 to 20 minutes, stirring halfway."},
+  {keys:["mushroom and onion","mushrooms and onion"], section:"heat", ok:false, dir:"Heat uncovered 12 to 15 minutes, stirring halfway."},
+  {keys:["broccoli","broccolini","asparagus","haricot vert","snap pea"], section:"heat", ok:false, dir:"Heat uncovered, no foil, 10 to 15 minutes, tossing halfway."},
+  {keys:["artisan bread","bread and butter"], section:"heat", ok:false, dir:"Warm uncovered on the top rack 8 to 10 minutes. Set out the butter to soften."},
+  // Hors d'oeuvres
+  {keys:["salmon cake","fish cake","cod cake","shrimp cake"], section:"heat", ok:false, dir:(d)=>"Heat uncovered 10 to 12 minutes, until hot."+sauceSide(d)},
+  {keys:["black bean cake"], section:"heat", ok:false, dir:"Heat uncovered 10 to 12 minutes, until hot. Top with the vegan sour cream just before serving."},
+  {keys:["black and bleu meatball","black and blue meatball"], section:"heat", ok:false, dir:"Spoon the BBQ sauce over, cover with foil and heat 15 to 18 minutes, until hot."},
+  {keys:["chicken and ricotta meatball","ricotta meatball"], section:"heat", ok:false, dir:"Cover with foil and heat 15 to 18 minutes, until hot. Top each with the herbed ricotta and tomato jam before serving."},
+  {keys:["lobster roll"], section:"assemble", ok:false, dir:"Keep chilled. Just before serving, fill the rolls with the lobster salad and finish with chive."},
+  {keys:["smoked salmon"], section:"assemble", ok:false, dir:(d)=>/cracker/i.test(d)?"Keep chilled. Just before serving, set out the crackers and top each with smoked salmon, a dot of charred lemon aioli and the tarragon pistou.":"Keep chilled. Just before serving, set out the bases and top each with smoked salmon and the garnishes."},
+  {keys:["sunset shrimp"], section:"assemble", ok:false, dir:"Keep chilled. Just before serving, sprinkle with the chili lime salt and add a sweet and sour pipette to each."},
+  // Desserts and add-ons
+  {keys:["pie in a jar"], section:"ready", ok:false, dir:"Keep refrigerated. Serve chilled."},
+  {keys:["cookie","cookie sandwich","brownie","blondie","lemon bar"], section:"ready", ok:false, dir:"Serve at room temperature."},
+  {keys:["cobbler","fruit crisp","apple crisp","crumble"], section:"ready", ok:false, dir:"Serve at room temperature, or warm uncovered 10 to 12 minutes."},
+  {keys:["chilled peach","chilled watermelon","gazpacho","chilled soup"], section:"ready", ok:false, dir:"Keep chilled. Stir before serving."},
+  {keys:["soup","bisque","chowder","potato leek"], section:"heat", ok:false, dir:"Warm in a saucepan over medium-low heat, stirring, until hot."},
+  {keys:["chips","popcorn","pretzel"], section:"ready", ok:false, dir:"Open and serve."},
   // Hors d'oeuvres, heat
   {keys:["arancini"], section:"heat", ok:false, dir:"Heat uncovered 12 to 15 minutes. Drizzle the balsamic reduction over the top after heating."},
   {keys:["chicken wellington"], section:"heat", ok:false, dir:"Heat uncovered 12 to 15 minutes, until golden and crisp. Serve the charred lemon aioli chilled on the side."},
   {keys:["beef wellington"], section:"heat", ok:false, dir:"Heat uncovered 10 to 12 minutes, until the pastry is golden."},
   {keys:["swanky frank","pigs in a blanket"], section:"heat", ok:false, dir:"Heat uncovered 10 to 12 minutes, until golden."},
   {keys:["strudel"], section:"heat", ok:false, dir:"Heat uncovered 12 to 15 minutes, until golden and crisp."},
-  {keys:["crab cake"], section:"heat", ok:false, dir:"Heat uncovered 10 to 12 minutes. Serve the remoulade on the side."},
+  {keys:["crab cake"], section:"heat", ok:false, dir:(d)=>"Heat uncovered 10 to 12 minutes, until hot."+(sauceSide(d)||" Serve the sauce chilled on the side.")},
   {keys:["twice baked"], section:"heat", ok:false, dir:"Heat uncovered 12 to 15 minutes. Top with the chive sour cream after heating."},
-  {keys:["bacon wrapped meatball","meatball"], section:"heat", ok:false, dir:"Pour the gravy over, cover with foil and heat 15 to 18 minutes."},
+  {keys:["bacon wrapped meatball"], section:"heat", ok:false, dir:"Pour the gravy over, cover with foil and heat 15 to 18 minutes."},
+  {keys:["meatball"], section:"heat", ok:false, dir:"Cover with foil and heat 15 to 18 minutes, until hot."},
   {keys:["brie"], section:"heat", ok:false, dir:"Heat whole, uncovered, 20 to 25 minutes until golden. Rest 10 minutes before cutting."},
   {keys:["mac and cheese cup","mac cheese cup"], section:"heat", ok:true, dir:"Heat uncovered 12 to 15 minutes."},
   {keys:["artichoke dip","crab dip","spinach dip"], section:"heat", ok:false, dir:"Cover with foil and heat 20 minutes, stirring halfway."},
@@ -155,7 +222,7 @@ const LIBRARY = [
   {keys:["gravy","au jus"], section:"heat", ok:true, dir:"Warm in a saucepan over low heat 5 to 7 minutes, stirring."},
   {keys:["focaccia","dinner roll","rolls"], section:"heat", ok:true, dir:"Warm uncovered on the top rack 10 to 15 minutes. Set out the butter to soften."},
   {keys:["short rib"], section:"heat", ok:false, dir:"Heat covered in its jus 25 to 30 minutes, until 165°F. Spoon the jus over before serving."},
-  {keys:["salmon"], section:"heat", ok:true, dir:"Keep the foil lid on and heat at 375°F for 12 to 16 minutes, until 145°F. Serve the relish cold."},
+  {keys:["salmon"], section:"heat", ok:true, dir:(d)=>"Keep the foil lid on and heat at 375°F for 12 to 16 minutes, until 145°F."+(/relish/i.test(d)?" Serve the relish cold.":"")},
   {keys:["rollatini"], section:"heat", ok:false, dir:"Cover with foil and heat 25 to 30 minutes, until 165°F. Uncover for the last 5 minutes."},
   {keys:["root vegetable"], section:"heat", ok:true, dir:"Heat uncovered 15 to 20 minutes, stirring halfway."},
   {keys:["yam","sweet potato"], section:"heat", ok:false, dir:"Cover with foil and heat 15 to 20 minutes. Uncover for the last 5 minutes to toast the top. Watch closely."},
@@ -164,7 +231,7 @@ const LIBRARY = [
   {keys:["acorn squash"], section:"heat", ok:false, dir:"Heat cut side up, loosely covered, 15 to 20 minutes. Uncover for the last 5 minutes and spoon the butter over."},
   // Holiday, cold
   {keys:["squash salad"], section:"ready", ok:false, dir:"No heating. Keep cold until serving."},
-  {keys:["salad"], section:"ready", ok:true, dir:"Keep cold. Toss with the vinaigrette just before serving, or serve it on the side."},
+  {keys:["salad"], section:"ready", ok:true, dir:"Keep cold. Toss with the dressing just before serving, or serve it on the side."},
   {keys:["relish","cranberry"], section:"ready", ok:true, dir:"Serve chilled or at room temperature."},
   {keys:["pie","cheesecake"], section:"ready", ok:true, dir:"Keep refrigerated. Serve chilled."}
 ];
@@ -174,18 +241,18 @@ const SECTIONS = {
   assemble:{title:"Quick Assembly", note:"Within 30 min of serving", intro:""},
   ready:{title:"Ready to Serve", note:"Remove lids & set out", intro:""}
 };
-const SKIP = /inclusion|plastic ?ware|plates|napkin|disposable|delivery|serving equipment|staff|server|bartender|chafing|rental|linen|setup fee/i;
+const SKIP = /\bsodas?\b|\bwater\b|coffee|decaf|\bjuices?\b|\btea\b(?! sandwich)|lemonade|beverage|inclusion|plastic ?ware|plates|napkin|disposable|delivery|serving equipment|staff|server|bartender|chafing|rental|linen|setup fee/i;
 
 let state = {items:[]};
 const $ = (id)=>document.getElementById(id);
 const esc = (s)=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const norm = (s)=>s.toLowerCase().replace(/&/g," and ").replace(/['’]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+const norm = (s)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/['’]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
 
 function lookup(name){
   const n = " "+norm(name)+" ";
   let best=null, len=0;
   for(const e of LIBRARY){ for(const k of e.keys){ const kk=norm(k);
-    const re = new RegExp("\\b"+kk.replace(/ /g,"s? ")+"s?\\b");
+    const re = new RegExp("\\b"+kk.replace(/ /g,"(?:e?s)? ")+"(?:e?s)?\\b");
     if(re.test(n) && kk.length>len){best=e;len=kk.length;} } }
   return best;
 }
@@ -202,7 +269,13 @@ const RULES = [
    dir:()=>"Keep chilled until serving."},
   {why:"Salads: kept cold, dressing at the last minute", re:/salad|slaw|greens/, section:"ready",
    dir:(n,d)=>/vinaigrette|dressing/i.test(d)?"Keep cold. Toss with the dressing just before serving, or serve it on the side.":"Keep cold until serving."},
-  {why:"Desserts: served chilled like the pie", re:/\bpie\b|cake|tart\b|tartlet|brownie|cookie|bar\b|bars\b|mousse|cheesecake|truffle|macaron|cupcake|dessert|parfait|pudding/, section:"ready",
+  {why:"Savory cakes: heated uncovered, like the crab cakes and black bean cakes", re:/(crab|bean|fish|salmon|palm|risotto|potato|corn|zucchini|rice|quinoa|veggie|vegetable|lentil|cod|shrimp) cakes?/, section:"heat",
+   dir:(n,d)=>"Heat uncovered 10 to 15 minutes, until hot."+sauceSide(d)},
+  {why:"Breakfast baked goods: served at room temperature, like the muffins and crumb cake", re:/muffin|scone|danish|bagel|coffee cake|crumb cake|loaf|morning bread|cinnamon roll|biscotti/, section:"ready",
+   dir:()=>"Serve at room temperature."},
+  {why:"Egg dishes: heated until hot in the center, like the quiche and frittata", re:/quiche|frittata|strata|egg bake|egg casserole|scramble/, section:"heat",
+   dir:()=>"Cover loosely with foil and heat 15 to 20 minutes, until hot in the center."},
+  {why:"Desserts: served chilled like the pie", re:/\bpie\b|cake|tart\b|tartlet|brownie|cookie|mousse|cheesecake|truffle|macaron|cupcake|dessert|parfait|pudding/, section:"ready",
    dir:()=>"Keep refrigerated. Serve chilled or at room temperature."},
   {why:"Green vegetables: uncovered, no foil, per Chef Kati", re:/green bean|haricot|broccol|asparagus|brussels|zucchini|snap pea|spinach|kale|greens/, section:"heat",
    dir:()=>"Heat uncovered, no foil, 15 to 20 minutes, tossing halfway."},
