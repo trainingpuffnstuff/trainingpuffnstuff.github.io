@@ -153,7 +153,7 @@ const LIBRARY = [
   {keys:["fruit and cheese"], section:"ready", ok:true, dir:"Remove the lid and set out 15 to 20 minutes before serving so the cheese softens."},
   {keys:["crudite","crudites"], section:"ready", ok:true, dir:"Keep chilled. Set out with the green goddess vinaigrette."},
   {keys:["antipasti"], section:"ready", ok:true, dir:"Remove the lid and set out."},
-  {keys:["tenderloin mini","tenderloin slider"], section:"assemble", ok:true, dir:(d)=>"Just before serving, toast the rolls, add the beef, then top with "+(/horseradish|tomato jam/i.test(d)?"the horseradish spread and tomato jam":"the spread and garnish")+"."},
+  {keys:["tenderloin mini","tenderloin slider"], section:"ready", ok:true, dir:"Arrives ready to serve. Keep chilled, then remove the lid and set out."},
   {keys:["slider","mini sandwich"], section:"assemble", ok:true, dir:"Just before serving, toast the buns, add the meat, then top with the garnish or sauce."},
   {keys:["chilled shrimp","shrimp cocktail"], section:"ready", ok:true, dir:(d)=>"Keep chilled until serving. Set out with the "+(/remoulade/i.test(d)?"cocktail sauce and remoulade":"cocktail sauce")+"."},
   {keys:["grazers","trail mix","snack mix"], section:"ready", ok:true, dir:"Open and set out."},
@@ -355,10 +355,16 @@ function makeItem(name, qty, desc){
   if(DESSERT_RE.test(nn) && !SAVORY_RE.test(nn) && !isWarmDessert(nn)){
     return {name:name.trim(), qty:qty||"", section:"ready", dir:"Serve chilled or at room temperature.", ok:true, matched:true, rule:"", desc:desc||""};
   }
+  // Platters, displays and boards arrive chilled and ready to serve, never heated (Rosie, Dec 2026)
+  if(/\b(platters?|displays?|boards?|trays?)\b/.test(nn)){
+    const h=lookup(name);
+    const d0=h && h.section==="ready" ? (typeof h.dir==="function"?h.dir(desc||""):h.dir) : "Arrives ready to serve. Keep chilled, then remove the lid and set out.";
+    return {name:name.trim(), qty:qty||"", section:"ready", dir:d0, ok:true, matched:true, rule:"", desc:desc||""};
+  }
   if(/\bsliders?\b/.test(nn) && !/tenderloin|roast beef|lobster/.test(nn)){
     const hot=/pulled pork|pork|brisket|burger|cheeseburger|meatball|chicken|short rib|bbq|barbecue|sausage|turkey/.test(nn);
     return hot
-      ? {name:name.trim(), qty:qty||"", section:"assemble", dir:"Cover the meat with foil and heat 15 to 20 minutes, until 165°F. Toast the buns, add the meat, then top with the garnish or sauce.", ok:false, matched:true, rule:"", desc:desc||""}
+      ? {name:name.trim(), qty:qty||"", section:"assemble", dir:"Cover the meat with foil and heat 15 to 20 minutes, until 165°F. Toast the buns, add the meat, then top with the garnish or sauce.", ok:true, matched:true, rule:"", desc:desc||""}
       : {name:name.trim(), qty:qty||"", section:"assemble", dir:"Just before serving, toast the buns, add the filling, then top with the garnish or sauce.", ok:true, matched:true, rule:"", desc:desc||""};
   }
   const hit = lookup(name);
