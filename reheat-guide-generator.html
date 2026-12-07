@@ -167,6 +167,7 @@ const LIBRARY = [
   {keys:["broccoli","broccolini","asparagus","haricot vert","snap pea"], section:"heat", ok:false, dir:"Heat uncovered, no foil, 10 to 15 minutes, tossing halfway."},
   {keys:["artisan bread","bread and butter"], section:"heat", ok:false, dir:"Warm uncovered on the top rack 8 to 10 minutes. Set out the butter to soften."},
   // Hors d'oeuvres
+  {keys:["shrimp and grit","shrimp and grits"], section:"heat", ok:false, dir:(d)=>"Heat the grit cakes uncovered 10 to 12 minutes, until hot."+(/gravy/i.test(d)?" Warm the Creole gravy in a saucepan.":"")+" Just before serving, top each cake with "+(/gravy/i.test(d)?"gravy and ":"")+"a shrimp."},
   {keys:["salmon cake","fish cake","cod cake","shrimp cake"], section:"heat", ok:false, dir:(d)=>"Heat uncovered 10 to 12 minutes, until hot."+sauceSide(d)},
   {keys:["black bean cake"], section:"heat", ok:false, dir:"Heat uncovered 10 to 12 minutes, until hot. Top with the vegan sour cream just before serving."},
   {keys:["black and bleu meatball","black and blue meatball"], section:"heat", ok:false, dir:"Spoon the BBQ sauce over, cover with foil and heat 15 to 18 minutes, until hot."},
@@ -269,7 +270,7 @@ const RULES = [
    dir:()=>"Keep chilled until serving."},
   {why:"Salads: kept cold, dressing at the last minute", re:/salad|slaw|greens/, section:"ready",
    dir:(n,d)=>/vinaigrette|dressing/i.test(d)?"Keep cold. Toss with the dressing just before serving, or serve it on the side.":"Keep cold until serving."},
-  {why:"Savory cakes: heated uncovered, like the crab cakes and black bean cakes", re:/(crab|bean|fish|salmon|palm|risotto|potato|corn|zucchini|rice|quinoa|veggie|vegetable|lentil|cod|shrimp) cakes?/, section:"heat",
+  {why:"Savory cakes: heated uncovered, like the crab cakes and black bean cakes", re:/(crab|bean|fish|salmon|palm|risotto|potato|corn|zucchini|rice|quinoa|veggie|vegetable|lentil|cod|shrimp|grit|grits|polenta|arepa|hash) cakes?/, section:"heat",
    dir:(n,d)=>"Heat uncovered 10 to 15 minutes, until hot."+sauceSide(d)},
   {why:"Breakfast baked goods: served at room temperature, like the muffins and crumb cake", re:/muffin|scone|danish|bagel|coffee cake|crumb cake|loaf|morning bread|cinnamon roll|biscotti/, section:"ready",
    dir:()=>"Serve at room temperature."},
@@ -336,10 +337,16 @@ async function pdfLines(file){
   return lines;
 }
 function parseBEO(lines){
-  const out={name:"",date:"",items:[]};
+  const out={name:"",date:"",phone:"",items:[]};
   const all=lines.join("\n");
   const party=all.match(/Party Name:\s*(.+?)(?:\s+Event Type:|\n)/);
   if(party) out.name=party[1].replace(/\bShopify\s*#?\d+\b/i,"").replace(/\s+-\s*$/,"").trim();
+  // Office phone comes from the Puff 'n Stuff footer line, which changes by location
+  const LOC_PHONES={orlando:"407.629.7833", tampa:"813.712.7833"};
+  const foot=lines.find(l=>/LLC/i.test(l) && /\(P\)/.test(l)) || "";
+  const fp=foot.match(/\(P\)\s*\(?(\d{3})\)?[\s.\-]*(\d{3})[\s.\-]*(\d{4})/);
+  if(fp) out.phone=fp[1]+"."+fp[2]+"."+fp[3];
+  else { const loc=/orlando/i.test(foot)?"orlando":/tampa/i.test(foot)?"tampa":""; if(loc) out.phone=LOC_PHONES[loc]; }
   const d=all.match(/Date:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if(d){ const dt=new Date(+d[3],+d[1]-1,+d[2]);
     out.date=dt.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"}); }
@@ -363,6 +370,7 @@ async function handleFile(file){
     r.items.forEach(i=>i.auto=true);
     if(r.name) $("eventName").value=r.name;
     if(r.date) $("eventDate").value=r.date;
+    if(r.phone) $("phone").value=r.phone;
     state.items=r.items;
     const miss=r.items.filter(i=>!i.dir).length, ruled=r.items.filter(i=>i.rule).length, draft=r.items.filter(i=>i.dir&&!i.ok&&!i.rule).length;
     let msg="Found "+r.items.length+" items.";
