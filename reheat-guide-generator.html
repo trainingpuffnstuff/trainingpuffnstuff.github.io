@@ -263,7 +263,7 @@ const LIBRARY = [
   {keys:["mac and cheese","macaroni"], section:"heat", ok:false, dir:"Heat with the foil lid on 20 minutes. Remove the lid for the last 5 to 10 minutes to crisp the top."},
   {keys:["acorn squash"], section:"heat", ok:false, dir:"Heat cut side up with the foil lid on 15 to 20 minutes. Remove the lid for the last 5 minutes and spoon the butter over."},
   // Holiday, cold
-  {keys:["squash salad"], section:"ready", ok:true, dir:"No heating. Keep cold until serving."},
+  {keys:["squash salad"], section:"ready", ok:true, dir:"No heating. Keep cold. Toss with the vinaigrette just before serving, or serve it on the side."},
   {keys:["salad"], section:"ready", ok:true, dir:"Keep cold. Toss with the dressing just before serving, or serve it on the side."},
   {keys:["relish","cranberry"], section:"ready", ok:true, dir:"Serve chilled or at room temperature."},
   {keys:["pot pie"], section:"heat", ok:false, dir:"Heat with the foil lid on 30 to 35 minutes, until 165°F. Remove the lid for the last 10 minutes to brown the crust."},
@@ -403,15 +403,35 @@ function parseBEO(lines){
   const d=all.match(/Date:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if(d){ const dt=new Date(+d[3],+d[1]-1,+d[2]);
     out.date=dt.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"}); }
+  // Each "(qty) Name" line starts a block that runs to the next qty line or the end of the menu.
+  const STOP=/SPECIAL EVENT ORDER|Puff ?'?n ?Stuff Catering, LLC|ADDITIONAL SERVICES|^Notes:|Page \d+ of \d+|Event #:|Last Revised/i;
+  const CODES=/^(?:VEG|VGN|VG|V|GF|NF|DF|SF|EF)(?:\s*,\s*(?:VEG|VGN|VG|V|GF|NF|DF|SF|EF))*$/;
+  const heads=[];
   for(let i=0;i<lines.length;i++){
-    const m=lines[i].match(/^\((\d+)\)\s*(.+)$/);
-    let qty, name;
-    if(m){qty=m[1];name=m[2];}
-    else if(/^\(\d+\)$/.test(lines[i]) && lines[i+1]){qty=lines[i].replace(/\D/g,"");name=lines[++i];}
-    else continue;
-    if(SKIP.test(name)) continue;
-    out.items.push(makeItem(name,qty,lines[i+1]||""));
+    const m=lines[i].match(/^\((\d+)\)\s*(.*)$/);
+    if(m) heads.push({i,qty:m[1],name:m[2].trim()});
   }
+  heads.forEach((h,hi)=>{
+    const endIdx = hi+1<heads.length ? heads[hi+1].i : lines.length;
+    const block=[];
+    for(let j=h.i+1;j<endIdx;j++){ const l=lines[j].trim(); if(!l) continue; if(STOP.test(l)) continue; block.push(l); }
+    let name=h.name, k=0;
+    if(!name && block.length){ name=block[0]; k=1; }
+    const codeIdx=block.map((l,ix)=>CODES.test(l)?ix:-1).filter(ix=>ix>=0);
+    if(codeIdx.length>=2){
+      // Bundle: several dishes, each a name line, then description, then a dietary code line
+      let st=k;
+      for(const ci of codeIdx){
+        const part=block.slice(st,ci);
+        if(part.length){ const cname=part[0]; if(!SKIP.test(cname)) out.items.push(makeItem(cname,"",part.slice(1).join(" "))); }
+        st=ci+1;
+      }
+      out.bundles=(out.bundles||[]).concat(name);
+      return;
+    }
+    if(!name || SKIP.test(name)) return;
+    out.items.push(makeItem(name,h.qty,block[k]||""));
+  });
   return out;
 }
 
@@ -426,7 +446,7 @@ async function handleFile(file){
     if(r.phone) $("phone").value=r.phone;
     state.items=r.items;
     const miss=r.items.filter(i=>!i.dir).length, ruled=r.items.filter(i=>i.rule).length, draft=r.items.filter(i=>i.dir&&!i.ok&&!i.rule).length;
-    let msg="Found "+r.items.length+" items.";
+    let msg="Found "+r.items.length+" items"+(r.bundles?" (split from "+r.bundles.join(", ")+")":"")+".";
     if(miss) msg+=" "+miss+" need directions typed in.";
     if(ruled) msg+=" "+ruled+" weren't in the library, so their directions were drafted from rules.";
     if(draft) msg+=" "+draft+" use library directions a chef hasn't approved yet.";
