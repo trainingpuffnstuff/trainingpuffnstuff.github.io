@@ -65,6 +65,22 @@ button.small{padding:6px 10px;font-size:12px;min-height:32px}
 .sheet .foot .call p{margin:0}
 .sheet .foot .call .k{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--pearl)}
 .sheet .foot .call .v{font-size:16px;font-weight:700}
+/* OL500 labels: 4x3in, 2 across x 3 down, 1in top, 3/16in sides, 1/8in column gap */
+.lblpage{width:816px;height:1056px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.12);margin-top:24px;padding:96px 0 0 18px;box-sizing:border-box}
+.lblgrid{display:grid;grid-template-columns:repeat(2,384px);grid-template-rows:repeat(3,288px);column-gap:12px;row-gap:0}
+.olbl{width:384px;height:288px;box-sizing:border-box;padding:18px 22px 14px;display:flex;flex-direction:column;gap:6px;overflow:hidden;outline:1px dashed #D6D6D2;font-family:'Lato',sans-serif;color:var(--ink);background:#fff}
+.olbl .lt{display:flex;justify-content:space-between;align-items:center}
+.olbl .lt img{height:28px;width:auto}
+.olbl .lt span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--cacao)}
+.olbl .rule{height:1px;background:var(--rule)}
+.olbl .ln{margin:4px 0 2px;font-family:'Gilda Display',serif;font-size:25px;line-height:1.15}
+.olbl .ld{margin:0;font-size:15px;line-height:1.5;color:var(--cacao);flex-grow:1}
+.olbl .lf{margin:0;font-size:11px;letter-spacing:.06em;color:var(--cacao);display:flex;justify-content:space-between;gap:8px}
+.outs{display:flex;flex-wrap:wrap;gap:16px;font-size:14px}
+.outs label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.item .copies{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--cacao)}
+.item .copies input{width:56px;padding:4px 6px}
+.hide{display:none!important}
 @page{size:letter;margin:0}
 @media print{
   body{background:var(--cream)}
@@ -72,6 +88,9 @@ button.small{padding:6px 10px;font-size:12px;min-height:32px}
   .app{padding:0;display:block}
   .previewWrap{overflow:visible}
   .sheet{box-shadow:none;width:8.5in;min-height:11in;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .lblpage{box-shadow:none;margin:0;width:8.5in;height:11in;padding:1in 0 0 .1875in;break-before:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sheet.hide + #labels .lblpage:first-child{break-before:auto}
+  .olbl{outline:none}
 }
 </style>
 </head>
@@ -86,6 +105,13 @@ button.small{padding:6px 10px;font-size:12px;min-height:32px}
       <input type="file" id="file" accept="application/pdf" hidden>
     </div>
     <div class="status" id="status"></div>
+    <div>
+      <label class="lbl">Print</label>
+      <div class="outs">
+        <label><input type="checkbox" id="outGuide" checked> Reheat guide page</label>
+        <label><input type="checkbox" id="outLabels"> OL500 labels (4x3, 6 per sheet)</label>
+      </div>
+    </div>
     <div>
       <label class="lbl" for="eventName">Guide subtitle</label>
       <input type="text" id="eventName" placeholder="Reid Appetizer Delivery">
@@ -105,7 +131,7 @@ button.small{padding:6px 10px;font-size:12px;min-height:32px}
     </div>
     <p class="hint">Flags only show here, never on the printed guide. <strong>Draft</strong> means a chef hasn't approved that direction yet.</p>
   </div>
-  <div class="previewWrap"><div class="sheet" id="sheet"></div></div>
+  <div class="previewWrap"><div class="sheet" id="sheet"></div><div id="labels"></div></div>
 </div>
 
 <script>
@@ -391,7 +417,7 @@ function renderEditor(){
     const why = it.rule ? `<p class="hint" style="font-size:12px">Drafted from rule: ${esc(it.rule)}</p>` : "";
     d.innerHTML=`<div class="top"><input type="text" aria-label="Quantity" value="${esc(it.qty)}" data-f="qty"><input type="text" aria-label="Item name" value="${esc(it.name)}" data-f="name"></div>
       <textarea aria-label="Directions for ${esc(it.name)}" data-f="dir" placeholder="Type the reheat or assembly directions">${esc(it.dir)}</textarea>
-      ${why}<div class="meta"><select aria-label="Section" data-f="section">${Object.entries(SECTIONS).map(([k,v])=>`<option value="${k}" ${k===it.section?"selected":""}>${v.title}</option>`).join("")}</select>${badge}<button type="button" class="small" data-del>Remove</button></div>`;
+      ${why}<div class="copies ${$("outLabels").checked?"":"hide"}"><label for="cp${idx}">Labels</label><input id="cp${idx}" type="number" min="0" max="30" value="${it.copies??1}" data-f="copies"></div><div class="meta"><select aria-label="Section" data-f="section">${Object.entries(SECTIONS).map(([k,v])=>`<option value="${k}" ${k===it.section?"selected":""}>${v.title}</option>`).join("")}</select>${badge}<button type="button" class="small" data-del>Remove</button></div>`;
     d.querySelectorAll("[data-f]").forEach(el=>el.addEventListener("input",()=>{
       const f=el.dataset.f; it[f]=el.value;
       if(f==="name" && (!it.dir.trim() || it.auto)){ const n=makeItem(el.value,it.qty,it.desc); if(n.dir){ Object.assign(it,{dir:n.dir,section:n.section,ok:n.ok,matched:n.matched,rule:n.rule,auto:true}); } }
@@ -427,8 +453,34 @@ function renderSheet(){
   }
   html+=`</div><div class="foot"><p class="script">Enjoy your event</p><div class="call"><p class="k">Questions? Call us</p><p class="v">${esc($("phone").value)}</p></div></div>`;
   $("sheet").innerHTML=html;
+  renderLabels();
 }
-function render(){renderEditor();renderSheet();}
+function renderLabels(){
+  const box=$("labels");
+  $("sheet").classList.toggle("hide", !$("outGuide").checked);
+  if(!$("outLabels").checked){ box.innerHTML=""; return; }
+  const phone=$("phone").value.trim();
+  const sub=$("eventName").value.trim();
+  const labels=[];
+  for(const it of state.items){ if(!it.name.trim()) continue;
+    const n=Math.max(0, parseInt(it.copies??1,10)||0);
+    for(let c=0;c<n;c++) labels.push(it); }
+  if(!labels.length){ box.innerHTML=""; return; }
+  let html="";
+  for(let p=0;p<labels.length;p+=6){
+    html+='<div class="lblpage"><div class="lblgrid">';
+    for(const it of labels.slice(p,p+6)){
+      const sec=SECTIONS[it.section]||SECTIONS.heat;
+      const heatNote = it.section==="heat" ? "350°F unless noted · foil pan, lid off" : (it.section==="assemble"?"Assemble within 30 min of serving":"Keep chilled until serving");
+      html+=`<div class="olbl"><div class="lt"><img src="${WORDMARK}" alt="Puff 'n Stuff"><span>${esc(sec.title)}</span></div><div class="rule"></div>
+        <p class="ln">${esc(it.name)}</p><p class="ld">${esc(it.dir)}</p>
+        <p class="lf"><span>${esc(heatNote)}</span><span>${esc(phone)}</span></p></div>`;
+    }
+    html+='</div></div>';
+  }
+  box.innerHTML=html;
+}
+function render(){renderEditor();renderSheet();renderLabels();}
 
 const drop=$("drop"), fileIn=$("file");
 drop.addEventListener("click",()=>fileIn.click());
@@ -438,10 +490,13 @@ drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over
 drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
 drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("over");const f=e.dataTransfer.files[0];if(f) handleFile(f);});
 ["eventName","eventDate","phone"].forEach(id=>$(id).addEventListener("input",renderSheet));
+$("outGuide").addEventListener("change",renderLabels);
+$("outLabels").addEventListener("change",render);
 $("addItem").addEventListener("click",()=>{state.items.push({name:"",qty:"",section:"heat",dir:"",ok:true,matched:false,rule:"",desc:"",auto:true});render();});
 $("clearAll").addEventListener("click",()=>{state.items=[];$("eventName").value="";$("eventDate").value="";$("status").className="status";render();});
 $("printBtn").addEventListener("click",()=>{
   const miss=state.items.filter(i=>i.name.trim()&&!i.dir.trim()).length;
+  if(!$("outGuide").checked && !$("outLabels").checked){ $("status").className="status show"; $("status").textContent="Pick the guide page, the labels, or both before printing."; return; }
   if(miss && !confirm(miss+" item(s) still have no directions. Print anyway?")) return;
   window.print();
 });
