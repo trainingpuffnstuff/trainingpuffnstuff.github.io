@@ -131,6 +131,10 @@ const LIBRARY = [
   {keys:["bruschetta"], section:"assemble", ok:true, dir:"Set out the crostini. Top with butternut squash and toasted walnuts, sprinkle with smoked bleu cheese and finish with a drizzle of balsamic."},
   {keys:["tenderloin crostini","tenderloin toast"], section:"assemble", ok:true, dir:"Spread tomato marmalade on each crostini, then top with sliced beef tenderloin and grilled asparagus."},
   {keys:["pear and goat cheese","pear crostini"], section:"assemble", ok:true, dir:"Spread goat cheese on each crostini, top with pear and sprinkle with pistachios."},
+  {keys:["seared ahi","ahi tuna","tuna wonton","ahi"], section:"assemble", ok:false, dir:(desc)=>{
+    const base=/cucumber/i.test(desc)?"cucumber coins":/wonton/i.test(desc)?"wonton crisps":"bases";
+    const extras=[/slaw/i.test(desc)?"the micro slaw":"",/wasabi/i.test(desc)?"a dot of wasabi sauce":""].filter(Boolean).join(" and ");
+    return "Keep chilled. Just before serving, set out the "+base+" and top each with a slice of ahi"+(extras?", then "+extras:"")+"."; }},
   // Ready to serve
   {keys:["shrimp shooter"], section:"ready", ok:true, dir:"Keep upright and chilled until serving."},
   {keys:["shrimp platter","grilled shrimp","shrimp display","shrimp cocktail"], section:"ready", ok:true, dir:"Keep chilled until serving. Set out with the cocktail sauce and lemon."},
@@ -190,9 +194,11 @@ function lookup(name){
 const RULES = [
   {why:"Crostini or toast: assembled on site like the bruschetta and tenderloin crostini", re:/crostini|bruschetta|\btoasts?\b|crostata/, section:"assemble",
    dir:(n,d)=>"Set out the crostini and add the toppings just before serving."},
+  {why:"Raw, seared or cured fish served cold: assembled chilled, like the seared ahi", re:/ahi|tuna|poke|crudo|sashimi|carpaccio|smoked salmon|lox|gravlax|ceviche/, section:"assemble",
+   dir:()=>"Keep chilled. Just before serving, set out the bases and top each with the fish and garnishes."},
   {why:"Boards and displays: set out like the cheese and charcuterie", re:/\bboard\b|display|platter|grazing|crudit|antipasto|charcuterie/, section:"ready",
    dir:()=>"Remove the lid and set out. Keep chilled until close to serving."},
-  {why:"Chilled bites: served cold like the shrimp and skewers", re:/shooter|ceviche|tartare|poke|sushi|deviled|caprese|skewer|satay|spoon|chilled|\bcold\b|wrap\b|pinwheel|finger sandwich|tea sandwich/, section:"ready",
+  {why:"Chilled bites: served cold like the shrimp and skewers", re:/shooter|tartare|sushi|deviled|caprese|skewer|satay|spoon|chilled|\bcold\b|wrap\b|pinwheel|finger sandwich|tea sandwich/, section:"ready",
    dir:()=>"Keep chilled until serving."},
   {why:"Salads: kept cold, dressing at the last minute", re:/salad|slaw|greens/, section:"ready",
    dir:(n,d)=>/vinaigrette|dressing/i.test(d)?"Keep cold. Toss with the dressing just before serving, or serve it on the side.":"Keep cold until serving."},
@@ -235,7 +241,7 @@ function inferRule(name, desc){
 }
 function makeItem(name, qty, desc){
   const hit = lookup(name);
-  if(hit) return {name:name.trim(), qty:qty||"", section:hit.section, dir:hit.dir, ok:hit.ok, matched:true, rule:"", desc:desc||""};
+  if(hit) return {name:name.trim(), qty:qty||"", section:hit.section, dir:typeof hit.dir==="function"?hit.dir(desc||""):hit.dir, ok:hit.ok, matched:true, rule:"", desc:desc||""};
   const r = inferRule(name, desc);
   return {name:name.trim(), qty:qty||"", section:r?r.section:"heat", dir:r?r.dir:"", ok:false, matched:false, rule:r?r.why:"", desc:desc||""};
 }
