@@ -14,7 +14,7 @@ body{margin:0;background:#F1F1EE;color:var(--ink);font-family:'Lato',sans-serif}
 .app{display:flex;flex-wrap:wrap;gap:24px;padding:24px;align-items:flex-start}
 .panel{flex:1 1 380px;max-width:560px;background:#fff;border:1px solid var(--rule);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:16px}
 .panel h1{font-family:'Gilda Display',serif;font-weight:400;font-size:26px;margin:0}
-.panel p.hint{margin:0;font-size:13px;color:var(--cacao);line-height:1.5}
+.panel .hint{margin:0;font-size:13px;color:var(--cacao);line-height:1.5}
 label.lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cacao);display:block;margin-bottom:4px}
 input[type=text],textarea,select{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid #C9C9C4;border-radius:6px;background:#fff;color:var(--ink)}
 textarea{resize:vertical;min-height:56px;line-height:1.45}
@@ -98,7 +98,11 @@ button.small{padding:6px 10px;font-size:12px;min-height:32px}
 <div class="app">
   <div class="panel">
     <h1>Reheat Guide Generator</h1>
-    <p class="hint">Upload the Caterease production sheet (SEO/BEO PDF). The tool fills in the reheat and assembly directions it knows. Check anything flagged, then print or save as PDF.</p>
+    <ol class="hint" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+      <li>Upload the Caterease production sheet (SEO/BEO PDF). The tool fills in the reheat and assembly directions it knows.</li>
+      <li>Under <strong>Print</strong>, choose the guide page, OL500 labels, or both.</li>
+      <li>Check anything flagged, set how many labels each item needs, then print or save as PDF.</li>
+    </ol>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload production sheet PDF">
       <strong>Drop the production sheet PDF here</strong>
       <span>or click to choose a file</span>
