@@ -208,7 +208,7 @@ const LIBRARY = [
   // Desserts and add-ons
   {keys:["pie in a jar"], section:"ready", ok:false, dir:"Keep refrigerated. Serve chilled."},
   {keys:["cookie","cookie sandwich","brownie","blondie","lemon bar"], section:"ready", ok:false, dir:"Serve at room temperature."},
-  {keys:["cobbler","fruit crisp","apple crisp","crumble"], section:"ready", ok:false, dir:"Serve at room temperature, or warm uncovered 10 to 12 minutes."},
+  {keys:["cobbler"], section:"ready", ok:false, dir:"Serve at room temperature, or warm uncovered 10 to 12 minutes."},
   {keys:["chilled peach","chilled watermelon","gazpacho","chilled soup"], section:"ready", ok:false, dir:"Keep chilled. Stir before serving."},
   {keys:["soup","bisque","chowder","potato leek"], section:"heat", ok:false, dir:"Warm in a saucepan over medium-low heat, stirring, until hot."},
   {keys:["chips","popcorn","pretzel"], section:"ready", ok:false, dir:"Open and serve."},
@@ -264,6 +264,7 @@ const LIBRARY = [
   {keys:["squash salad"], section:"ready", ok:false, dir:"No heating. Keep cold until serving."},
   {keys:["salad"], section:"ready", ok:true, dir:"Keep cold. Toss with the dressing just before serving, or serve it on the side."},
   {keys:["relish","cranberry"], section:"ready", ok:true, dir:"Serve chilled or at room temperature."},
+  {keys:["pot pie"], section:"heat", ok:false, dir:"Cover loosely with foil and heat 30 to 35 minutes, until 165°F. Uncover for the last 10 minutes to brown the crust."},
   {keys:["pie","cheesecake"], section:"ready", ok:true, dir:"Keep refrigerated. Serve chilled."}
 ];
 
@@ -340,10 +341,18 @@ function inferRule(name, desc){
   const text=norm(name+" "+(desc||""));
   const nameOnly=norm(name);
   // name decides first, description only breaks ties
-  for(const src of [nameOnly,text]) for(const r of RULES) if(r.re.test(src)) return {section:r.section, dir:r.dir(nameOnly,desc||""), why:r.why};
+  for(const src of [nameOnly,text]) for(const r of RULES) if(r.re.test(src) && !(r.why.startsWith("Desserts") && SAVORY_RE.test(nameOnly))) return {section:r.section, dir:r.dir(nameOnly,desc||""), why:r.why};
   return null;
 }
+// Desserts: everything except the seasonal cobbler is served chilled or at room temperature (Rosie, Dec 2026)
+const DESSERT_RE=/\b(tarts?|tartlets?|pies?|cakes?|cupcakes?|cheesecakes?|cookies?|brownies?|blondies?|bars?|mousse|puddings?|parfaits?|truffles?|macarons?|macaroons?|cannoli|eclairs?|cream puffs?|panna cotta|tiramisu|trifles?|crumbles?|crisps?|galettes?|tortes?|petit fours?|bon bons?|donuts?|doughnuts?|churros?|sweets?|desserts?|chocolates?|whoopie|biscotti|baklava|budino|creme brulee|pots? de creme|shortcakes?|sundaes?|gelato|sorbet|cobblers?|fudge|bark|lemon bars?|key lime|strudel)\b/;
+const SAVORY_RE=/(crab|bean|fish|salmon|palm|risotto|potato|corn|zucchini|rice|quinoa|veggie|vegetable|lentil|cod|shrimp|grit|grits|polenta|arepa|hash|tuna) cakes?|pot pie|chicken|beef|pork|turkey|sausage|shepherd|tomato|onion|leek|mushroom|spinach|goat cheese tart|savory|taco|slider|\bmac\b|pasta|raw bar|salad bar|nacho|fajita|potato bar|brisket|quiche|wonton crisp|pita crisp|kale crisp|bread pudding|french toast/;
+function isWarmDessert(n){ return /cobbler/.test(n); }
 function makeItem(name, qty, desc){
+  const nn = norm(name);
+  if(DESSERT_RE.test(nn) && !SAVORY_RE.test(nn) && !isWarmDessert(nn)){
+    return {name:name.trim(), qty:qty||"", section:"ready", dir:"Serve chilled or at room temperature.", ok:true, matched:true, rule:"", desc:desc||""};
+  }
   const hit = lookup(name);
   if(hit) return {name:name.trim(), qty:qty||"", section:hit.section, dir:typeof hit.dir==="function"?hit.dir(desc||""):hit.dir, ok:hit.ok, matched:true, rule:"", desc:desc||""};
   const r = inferRule(name, desc);
