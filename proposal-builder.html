@@ -287,6 +287,9 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       </div>
       <div class="updates" id="updates">
         <h3>Recent updates</h3>
+        <div class="day"><span>Dec 11</span><ul>
+          <li>New "Show per person price" checkbox under Investment. It swaps the line-item breakdown for one per guest price (total ÷ guests, tax included), with the total shown smaller underneath. You can change the per person amount.</li>
+        </ul></div>
         <div class="day"><span>Nov 12</span><ul>
           <li>The planner page uses your own team. A Tampa planner gets the Tampa bio and Lauren as director, even when the SEO prints the Orlando address.</li>
           <li>Bar Inclusions no longer pick up the page footer (address, page number, SEO number) when they run onto the next page.</li>
@@ -359,7 +362,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
   </div>
 </div>
 <div id="out"></div>
-<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-11-12.1640"};</script>
+<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-11.1630"};</script>
 <script>
 // Shared by the browser tool and the Node test harness.
 // Turns a pdf.js document into visual rows that carry position and type style,
@@ -1437,8 +1440,9 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
           <div style="flex:1"><p class="lead" style="font-size:9.2pt">Your investment reflects the planning, staffing, and execution required to deliver a seamless and professionally managed event experience for approximately ${esc(m.guests)} guests.</p>
             <div class="serif" style="font-size:15pt;font-weight:600;margin-top:.45in">Terms &amp; Conditions</div>
             <div class="note" style="margin-top:.08in;font-size:6.3pt;line-height:1.7">${m.terms.map(esc).join("<br>")}</div></div>
-          <div style="flex:1.05"><table class="inv">${rows}</table>
-            <div style="border-top:1px solid var(--ink);margin-top:.3in;padding-top:.16in"><div class="serif" style="font-size:17pt;font-weight:600">Total Investment</div><div class="serif" style="font-size:24pt;margin-top:.02in">$${esc(m.investment.total)}</div><div class="caps" style="margin-top:.04in">Based on ${esc(m.guests)} guests • Including tax</div>${extra}</div></div>
+          <div style="flex:1.05">${m.investment.perPersonOn && m.investment.perPerson ? `<div style="padding-top:.06in"><div class="serif" style="font-size:17pt;font-weight:600">Per Person Investment</div><div class="serif" style="font-size:34pt;margin-top:.04in">$${esc(m.investment.perPerson)}</div><div class="caps" style="margin-top:.06in">Per guest • Based on ${esc(m.guests)} guests • Including tax</div></div>
+            <div style="border-top:1px solid var(--ink);margin-top:.4in;padding-top:.16in"><div class="serif" style="font-size:13pt;font-weight:600">Total Investment</div><div class="serif" style="font-size:17pt;margin-top:.02in">$${esc(m.investment.total)}</div>${extra}</div>` : `<table class="inv">${rows}</table>
+            <div style="border-top:1px solid var(--ink);margin-top:.3in;padding-top:.16in"><div class="serif" style="font-size:17pt;font-weight:600">Total Investment</div><div class="serif" style="font-size:24pt;margin-top:.02in">$${esc(m.investment.total)}</div><div class="caps" style="margin-top:.04in">Based on ${esc(m.guests)} guests • Including tax</div>${extra}</div>`}</div>
         </div></div></div>`;
   }
   function closingPage(m, S) {
@@ -1761,6 +1765,12 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
   }
 
   // ---------- model ----------
+  // the whole investment spread over the guest count, tax included, as "41.03"
+  function perGuest(total, guests) {
+    const t = parseFloat(String(total || "").replace(/,/g, "")), g = parseInt(guests, 10);
+    if (!t || !g) return "";
+    return (Math.round((t / g) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
   function buildModel(p, style) {
     const m = p.meta;
     if (!m.market && REP_MARKET[m.rep_name]) m.market = REP_MARKET[m.rep_name];
@@ -1899,7 +1909,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       team, dayOf, serviceShow: team.length > 0,
       planner: { name: rep, title: repTitle, phone: repPhone, email: REP_EMAILS[rep] || "", headshot: headshot(rep), bio: `${repFirst} is part of our ${teamMkt || "Puff 'n Stuff"} planning team and will be your partner from this proposal through your event, crafting the ideal menu with the proper staff and flow for your celebration.` },
       director: dir ? Object.assign({ headshot: headshot(dir.name), title: teamMkt === "Miami" ? "Director of Sales" : TITLES[dir.name] || "Director of Sales" }, dir) : null,
-      investment: { rows, total: get("Grand Total"), deposit: deposit && deposit !== "0.00" ? deposit : "", balance: get("Balance Due") },
+      investment: { rows, total: get("Grand Total"), perPersonOn: false, perPerson: perGuest(get("Grand Total"), m.guests), deposit: deposit && deposit !== "0.00" ? deposit : "", balance: get("Balance Due") },
       terms: ["A booking retainer of $1,000 or 15% of the estimated event cost, whichever is greater, secures your date.", "50% of the remaining balance is due 60 days prior to your event.", "Final guest count is confirmed 14 days prior; the remaining balance is due 10 days prior."].concat(rentals.length ? ["Rental and linen pricing is estimated until selections are confirmed."] : []),
       steps,
       seoTotal: get("Grand Total"), eventNo: m.event_no,
@@ -2087,7 +2097,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       ${field("Planner line", "planner.bio", M.planner.bio, { area: true, wide: true, rows: 2 })}</div>
       <p class="muted">${M.planner.headshot ? "Headshot found for " + esc(M.planner.name) + "." : "No headshot on file for " + esc(M.planner.name || "this planner") + "; the page uses an event photo instead."} ${M.director ? "Director of Sales: " + esc(M.director.name) + " (" + esc(M.director.market) + ")." : ""}</p>`;
     const I = M.investment;
-    $("#ed-invest").innerHTML = `<h2>Investment <small>From the SEO, not editable here</small></h2><table class="invt">${I.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${r.credit ? "–" : ""}$${esc(r.amount)}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td>$${esc(I.total)}</td></tr></table>`;
+    $("#ed-invest").innerHTML = `<h2>Investment <label class="inline"><input type="checkbox" data-path="investment.perPersonOn"${I.perPersonOn ? " checked" : ""}> Show per person price instead of the breakdown</label></h2>${I.perPersonOn ? `<div class="grid">${field("Per person price ($)", "investment.perPerson", I.perPerson, { hint: `Total $${I.total} ÷ ${M.guests || "?"} guests, tax included. Change it if you quote a different per person.` })}</div>` : ""}<p class="muted">Line items and the total come from the SEO and can't be edited here.</p><table class="invt">${I.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${r.credit ? "–" : ""}$${esc(r.amount)}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td>$${esc(I.total)}</td></tr></table>`;
     drawFlags();
   }
   function drawFlags() {
@@ -2105,7 +2115,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       const cur = getPath(MODEL, t.dataset.path);
       if (Array.isArray(cur)) v = String(v).split("\n").map((x) => x.trim()).filter(Boolean);
       setPath(MODEL, t.dataset.path, v);
-      if (t.dataset.path === "bar.show") drawEditor();
+      if (t.dataset.path === "bar.show" || t.dataset.path === "investment.perPersonOn") drawEditor();
       drawFlags(); return;
     }
     if (t.dataset.actSel === "moveto") {
@@ -2147,7 +2157,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
   // keep the planner's edits when switching style (menu, bar, details, team, planner)
   function carryEdits(from, to) {
     if (from.cover.title) to.cover.title = from.cover.title;
-    to.sections = from.sections; to.bar = from.bar; to.details = Object.assign({}, from.details, { colB_title: to.details.colB_title }); to.team = from.team; to.serviceShow = from.serviceShow; to.introPhotos = from.introPhotos; to.planner = from.planner; to.venue = from.venue; to.dateText = from.dateText; to.timesText = from.timesText; to.venueLine = from.venueLine; to.guestsLine = from.guestsLine; to.introText = from.introText;
+    to.sections = from.sections; to.bar = from.bar; to.details = Object.assign({}, from.details, { colB_title: to.details.colB_title }); to.team = from.team; to.serviceShow = from.serviceShow; to.introPhotos = from.introPhotos; to.planner = from.planner; to.venue = from.venue; to.dateText = from.dateText; to.timesText = from.timesText; to.venueLine = from.venueLine; to.guestsLine = from.guestsLine; to.introText = from.introText; to.investment = from.investment;
   }
   // drag and drop between sections
   let dragId = null;
