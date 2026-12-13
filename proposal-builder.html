@@ -288,6 +288,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       <div class="updates" id="updates">
         <h3>Recent updates</h3>
         <div class="day"><span>Dec 13</span><ul>
+          <li>Corporate theme has a second cover photo for daytime meetings. Pick "Daytime / Meeting" or "Evening / Gala" under Cover photo. It starts on Daytime when the menu is breakfast, lunch or breaks with no dinner or bar.</li>
           <li>Fixed: a photo added to a drink in a Beverages section (like Iced Coffee Bar) could land on a breakfast or menu dish instead. Drinks now keep their own photos.</li>
         </ul></div>
         <div class="day"><span>Dec 11</span><ul>
@@ -365,7 +366,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
   </div>
 </div>
 <div id="out"></div>
-<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-13.0830"};</script>
+<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-13.1000"};</script>
 <script>
 // Shared by the browser tool and the Node test harness.
 // Turns a pdf.js document into visual rows that carry position and type style,
@@ -1204,7 +1205,8 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       const f = spares.splice(j, 1)[0]; used.add(photoId(f));
       return { src: model.assetBase + "template/" + f, id: photoId(f), picked: false };
     });
-    const FULL = { cover: ["hol_bg_cover.jpg", "social_bg_cover.jpg", "corp_bg_cover.jpg", "bg_cover.jpg"], invest: ["hol_bg_invest.jpg", "social_bg_invest.jpg", "corp_bg_invest.jpg", "bg_invest.jpg"] };
+    const FULL = { cover: ["hol_bg_cover.jpg", "social_bg_cover.jpg", "corp_bg_cover.jpg", "bg_cover.jpg", "corp_bg_cover_day.jpg"], invest: ["hol_bg_invest.jpg", "social_bg_invest.jpg", "corp_bg_invest.jpg", "bg_invest.jpg"] };
+    if (model.style === "corporate" && model.coverPhoto === "day") I.cover = "corp_bg_cover_day.jpg";
     I.cover = take(I.cover, FULL.cover);
     I.about = I.about.map((f) => take(f));
     if (model.bar && model.bar.show) { I.barCol = take(I.barCol); I.barCocktail = take(I.barCocktail); }
@@ -1777,6 +1779,13 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
     if (!t || !g) return "";
     return (Math.round((t / g) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
+  // a daytime meeting: breakfast, lunch or break food and no dinner, reception or bar
+  function dayEvent(sections, bar) {
+    const t = sections.map((s) => s.title + " " + (s.package || "")).join(" | ").toLowerCase();
+    if (bar && bar.type) return false;
+    if (/dinner|reception|plated|hors d|cocktail|gala|late night|carving|entr[eé]e/.test(t)) return false;
+    return /breakfast|brunch|lunch|break|coffee|morning|afternoon|continental|boxed/.test(t);
+  }
   function buildModel(p, style) {
     const m = p.meta;
     if (!m.market && REP_MARKET[m.rep_name]) m.market = REP_MARKET[m.rep_name];
@@ -1896,7 +1905,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       style, assetBase: ASSETS, lookbookBase: LOOKBOOK,
       // every Lookbook photo with its course, for filling photo spots once the look's own photos run out
       sparePhotos: (() => { const seen = new Set(), out = []; for (const it of (CAT && CAT.items) || []) { if (it.status !== "own" || !it.photo || seen.has(it.photo) || /breakfast|boxed|light fare|library/i.test(it.section || "")) continue; seen.add(it.photo); out.push({ slug: it.photo, cat: RENDER.courseOf(it.section) }); } return out; })(),
-      cover, dateText: m.date, timesText: start && end ? `${start} – ${end}` : start,
+      cover, coverPhoto: dayEvent(sections, p.bar) ? "day" : "evening", dateText: m.date, timesText: start && end ? `${start} – ${end}` : start,
       venue: { name: venue.name || "", address: venue.address || "" },
       venueLine: [venue.name, venue.city ? venue.city + ", Florida" : ""].filter(Boolean).join(" – "),
       guests: m.guests, guestsLine: m.guests ? `Approximately ${m.guests} Guests` : "",
@@ -2079,7 +2088,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
     $("#styles").innerHTML = Object.keys(S).map((k) => `<button class="style ${M.style === k ? "on" : ""}" data-style="${k}"><img src="${ASSETS}template/${S[k].img.thumb || S[k].img.cover}"><span>${S[k].label}</span></button>`).join("");
     const coverExtra = M.style === "wedding" ? field("Prepared for", "cover.preparedFor", M.cover.preparedFor) : M.style === "social" ? field("Created especially for", "cover.createdFor", M.cover.createdFor, { ph: "e.g. The Sisters of Sigma Delta Tau" }) : field("Tagline", "cover.tagline", M.cover.tagline);
     $("#ed-event").innerHTML = `<h2>Cover &amp; event</h2><div class="grid">
-      ${field("Name on cover", "cover.title", M.cover.title)}${field("Script line", "cover.script", M.cover.script)}${coverExtra}
+      ${M.style === "corporate" ? `<label class="fld"><span>Cover photo</span><select data-path="coverPhoto"><option value="evening"${M.coverPhoto !== "day" ? " selected" : ""}>Evening / Gala</option><option value="day"${M.coverPhoto === "day" ? " selected" : ""}>Daytime / Meeting</option></select></label>` : ""}${field("Name on cover", "cover.title", M.cover.title)}${field("Script line", "cover.script", M.cover.script)}${coverExtra}
       ${field("Date", "dateText", M.dateText)}${field("Times", "timesText", M.timesText)}${field("Venue line", "venueLine", M.venueLine)}${field("Guests line", "guestsLine", M.guestsLine)}
       ${field("Intro paragraph", "introText", M.introText, { area: true, wide: true, rows: 3 })}</div>
       <div class="p2"><span>Page 2 photos</span>${RENDER.resolvePhotos(M).img.intro.map((p, k) => `<button class="p2ph" data-act="pick" data-intro="${k}" title="Change this photo">${p ? `<img src="${p.src}">` : ""}<em>Change</em></button>`).join("")}${(M.introPhotos || []).some(Boolean) ? `<button class="tchg" data-act="introauto">Back to the theme's photos</button>` : ""}</div>`;
@@ -2163,6 +2172,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
   // keep the planner's edits when switching style (menu, bar, details, team, planner)
   function carryEdits(from, to) {
     if (from.cover.title) to.cover.title = from.cover.title;
+    to.coverPhoto = from.coverPhoto;
     to.sections = from.sections; to.bar = from.bar; to.details = Object.assign({}, from.details, { colB_title: to.details.colB_title }); to.team = from.team; to.serviceShow = from.serviceShow; to.introPhotos = from.introPhotos; to.planner = from.planner; to.venue = from.venue; to.dateText = from.dateText; to.timesText = from.timesText; to.venueLine = from.venueLine; to.guestsLine = from.guestsLine; to.introText = from.introText; to.investment = from.investment;
   }
   // drag and drop between sections
