@@ -288,6 +288,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       <div class="updates" id="updates">
         <h3>Recent updates</h3>
         <div class="day"><span>Dec 13</span><ul>
+          <li>Long company names on the cover shrink to fit the card. When the SEO's start and end time are the same, the cover shows just the start time.</li>
           <li>Corporate theme has a second cover photo for daytime meetings. Pick "Daytime / Meeting" or "Evening / Gala" under Cover photo. It starts on Daytime when the menu is breakfast, lunch or breaks with no dinner or bar.</li>
           <li>Fixed: a photo added to a drink in a Beverages section (like Iced Coffee Bar) could land on a breakfast or menu dish instead. Drinks now keep their own photos.</li>
         </ul></div>
@@ -366,7 +367,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
   </div>
 </div>
 <div id="out"></div>
-<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-13.1000"};</script>
+<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-13.1005"};</script>
 <script>
 // Shared by the browser tool and the Node test harness.
 // Turns a pdf.js document into visual rows that carry position and type style,
@@ -1317,7 +1318,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       <img class="bgimg" src="${m.assetBase}template/${S.img.cover}">
       <div class="card cover">
         <img src="${m.assetBase}logo.png" class="cvlogo">
-        <div class="serif" style="font-size:${tsize}pt;line-height:1.02">${esc(c.title)}</div>
+        <div class="serif cvtitle" style="font-size:${tsize}pt;line-height:1.02">${esc(c.title)}</div>
         <div class="script ink cvscript" data-size="${ssize}" style="font-size:${ssize}pt;line-height:1.02;white-space:nowrap">${esc(c.script)}</div>
         ${mid}
         <div class="caps" style="margin-top:.42in">Event details</div>
@@ -1604,6 +1605,20 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       }
     });
     tieLast(container);
+    // long cover names (often all caps) can run past the card once the last two words are tied: shrink until every line fits
+    container.querySelectorAll(".cvtitle").forEach((el) => {
+      // centered text spills out both sides without growing scrollWidth, so measure the widest line itself
+      const r = document.createRange();
+      const widest = () => { r.selectNodeContents(el); return Math.max(0, ...Array.from(r.getClientRects()).map((x) => x.width)); };
+      const room = el.parentElement.getBoundingClientRect().width * 0.86;
+      let size = parseFloat(el.style.fontSize);
+      // first let the last two words split (a three-line name reads better than tiny type), then shrink
+      if (widest() > room) el.innerHTML = el.innerHTML.replace(/&nbsp;|\u00a0/g, " ");
+      while (widest() > room && size > 28) { size -= 2; el.style.fontSize = size + "pt"; }
+      // three lines of name push the details off the card, so a three-line name runs a little smaller
+      const lines = () => el.getBoundingClientRect().height / (parseFloat(getComputedStyle(el).fontSize) * 1.02);
+      while (lines() > 2.5 && size > 36) { size -= 2; el.style.fontSize = size + "pt"; }
+    });
     // event details: when the columns run long, tighten the type so the venue still fits on the page
     container.querySelectorAll(".detbox").forEach((box) => {
       let fs = 9.2, gap = 0.4;
@@ -1905,7 +1920,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       style, assetBase: ASSETS, lookbookBase: LOOKBOOK,
       // every Lookbook photo with its course, for filling photo spots once the look's own photos run out
       sparePhotos: (() => { const seen = new Set(), out = []; for (const it of (CAT && CAT.items) || []) { if (it.status !== "own" || !it.photo || seen.has(it.photo) || /breakfast|boxed|light fare|library/i.test(it.section || "")) continue; seen.add(it.photo); out.push({ slug: it.photo, cat: RENDER.courseOf(it.section) }); } return out; })(),
-      cover, coverPhoto: dayEvent(sections, p.bar) ? "day" : "evening", dateText: m.date, timesText: start && end ? `${start} – ${end}` : start,
+      cover, coverPhoto: dayEvent(sections, p.bar) ? "day" : "evening", dateText: m.date, timesText: start && end && start !== end ? `${start} – ${end}` : start,
       venue: { name: venue.name || "", address: venue.address || "" },
       venueLine: [venue.name, venue.city ? venue.city + ", Florida" : ""].filter(Boolean).join(" – "),
       guests: m.guests, guestsLine: m.guests ? `Approximately ${m.guests} Guests` : "",
