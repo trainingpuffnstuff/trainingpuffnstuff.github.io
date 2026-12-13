@@ -287,6 +287,9 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       </div>
       <div class="updates" id="updates">
         <h3>Recent updates</h3>
+        <div class="day"><span>Dec 13</span><ul>
+          <li>Fixed: a photo added to a drink in a Beverages section (like Iced Coffee Bar) could land on a breakfast or menu dish instead. Drinks now keep their own photos.</li>
+        </ul></div>
         <div class="day"><span>Dec 11</span><ul>
           <li>New "Show per person price" checkbox under Investment. It swaps the line-item breakdown for one per guest price (total ÷ guests, tax included), with the total shown smaller underneath. You can change the per person amount.</li>
         </ul></div>
@@ -362,7 +365,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
   </div>
 </div>
 <div id="out"></div>
-<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-11.1630"};</script>
+<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-13.0830"};</script>
 <script>
 // Shared by the browser tool and the Node test harness.
 // Turns a pdf.js document into visual rows that carry position and type style,
@@ -865,6 +868,9 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
           br.push(r);
         }
         const bs = parseMenu(br, { month: meta.month });
+        // parseMenu numbers dishes from i1 again; give these their own ids so they never collide with the menu's
+        // (a shared id sent a photo picked for Iced Coffee Bar to the first breakfast dish)
+        for (const sct of bs) for (const it of sct.items) it.id = "bev-" + it.id;
         for (const sct of bs) for (const it of sct.items) for (let k = 0; k < it.desc.length; k++) {
           for (const n of notes) {
             const d = it.desc[k], at = d.text.indexOf(n);
