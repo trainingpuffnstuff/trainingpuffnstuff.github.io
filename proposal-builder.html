@@ -287,6 +287,9 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       </div>
       <div class="updates" id="updates">
         <h3>Recent updates</h3>
+        <div class="day"><span>Dec 17</span><ul>
+          <li>Full Bar Set Up SEOs read as a set-up bar: the headline says Full Bar Set Up, and the sodas, juices and garnishes show under Mixers & Garnishes instead of Beer.</li>
+        </ul></div>
         <div class="day"><span>Dec 13</span><ul>
           <li>Long company names on the cover shrink to fit the card. When the SEO's start and end time are the same, the cover shows just the start time.</li>
           <li>Corporate theme has a second cover photo for daytime meetings. Pick "Daytime / Meeting" or "Evening / Gala" under Cover photo. It starts on Daytime when the menu is breakfast, lunch or breaks with no dinner or bar.</li>
@@ -367,7 +370,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
   </div>
 </div>
 <div id="out"></div>
-<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-13.1005"};</script>
+<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-17.1700"};</script>
 <script>
 // Shared by the browser tool and the Node test harness.
 // Turns a pdf.js document into visual rows that carry position and type style,
@@ -792,6 +795,8 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
     const bl = lines.findIndex((l) => /Hour .*Full Bar|Premium Full Bar|^\(\d+\)\s*Full Bar\b|Hour .*(?:Beer\s*(?:&|and)\s*Wine|Wine\s*(?:&|and)\s*Beer)|(?:Beer\s*(?:&|and)\s*Wine|Wine\s*(?:&|and)\s*Beer) Bar/i.test(l));
     if (bl >= 0) {
       bar.type = /Full Bar/i.test(lines[bl]) ? (/Premium/i.test(lines[bl]) ? "Premium Full Bar" : "Full Bar") : "Beer & Wine Bar";
+      // "Full Bar Set Up": the client brings the alcohol and we bring mixers, garnishes and service
+      if (/set\s*-?\s*up/i.test(lines[bl])) bar.type += " Set Up";
       const hm = lines[bl].match(/\((\d+)\)\s*Hour.*?From\s*([\d:]+)\s*(?:[ap]\.?m\.?)?\s*-\s*([\d:]+)/i);
       if (hm) { bar.hours = +hm[1]; bar.open = hm[2]; bar.close = hm[3]; }
       else {
@@ -814,13 +819,16 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       }
       const jb = clean(block.join(" ")).replace(/[.]\s*$/, "");
       const SP = /vodka|rum|gin\b|bourbon|tequila|scotch|whiske?y|cognac/i;
-      const BE = /michelob|corona|jai alai|stella|budweiser|bud light|miller|heineken|modelo|ipa|lager|pilsner|\bale\b|ultra|\bbeer\b|yuengling|blue moon|coors/i;
+      const BE = /michelob|corona|jai alai|stella|budweiser|bud light|miller|heineken|modelo|ipa|lager|pilsner|(?<!ginger\s)\bale\b|ultra|\bbeer\b|yuengling|blue moon|coors/i;
+      // soft drinks, juices and garnishes: a set-up bar's list, never a beer list ("Ginger Ale" is not ale)
+      const MX = /\bcoke\b|sprite|tonic|club soda|ginger ale|juice|sour mix|garnish|cherries|lime|lemon|olives|napkin|soft drink|bitters|grenadine/i;
       const WI = /sauvignon|cabernet|pinot|chardonnay|prosecco|merlot|ros[eé]|blanc|noir|riesling|moscato|\bwine\b|brut|champagne|malbec|cava/i;
       const split = (s) => s.split(/,(?![^(]*\))/).map(clean).filter(Boolean);
       for (const grp of jb.split(";").map(clean).filter(Boolean)) {
         if (SP.test(grp) && !bar.spirits.length) bar.spirits = split(grp);
         else if (WI.test(grp) && !bar.wine.length) bar.wine = split(grp).flatMap((w) => w.split(/\s+&\s+/)).map(clean).filter(Boolean);
         else if (BE.test(grp) && !bar.beer.length) bar.beer = split(grp);
+        else if (MX.test(grp) && !(bar.mixers || []).length) bar.mixers = split(grp);
       }
       const inc = lines.findIndex((l) => /(Full Bar|(?:Beer\s*(?:&|and)\s*Wine|Wine\s*(?:&|and)\s*Beer)( Bar)?) Inclusions/i.test(l));
       if (inc >= 0) {
@@ -1365,7 +1373,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       <div class="caps" style="position:absolute;left:.9in;top:2.6in">${esc(b.headline)}</div>
       <div class="bargrid">
         ${(() => {
-          const g = [["Spirits", b.spirits], ["Wine", b.wine], ["Beer", b.beer]].filter((x) => x[1] && x[1].length);
+          const g = [["Spirits", b.spirits], ["Wine", b.wine], ["Beer", b.beer], ["Mixers & Garnishes", b.mixers]].filter((x) => x[1] && x[1].length);
           const ck = (b.cocktails || []).filter(Boolean);
           const ckList = `<ul class="blist">${ck.map((x) => { const i = x.indexOf(":"); return i > 0 ? `<li>${esc(x.slice(0, i).trim())}<span class="ckd">${esc(x.slice(i + 1).trim())}</span></li>` : `<li>${esc(x)}</li>`; }).join("")}</ul>`;
           const col = (arr) => arr.map((x, i) => `<div class="bh"${i ? ' style="margin-top:.24in"' : ""}>${x[0]}</div>${x[2] || list(x[1])}`).join("");
@@ -1927,7 +1935,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       introText: options ? `This proposal presents your ${pkg ? pkg.package + " " : ""}menu with the full range of selections available to you. Once you have chosen your favorites, we will finalize your menu and confirm every detail.` : "This proposal presents your confirmed menu and every detail of your event.",
       menuLead: "",
       sections,
-      bar: { show: !!p.bar.type, type: p.bar.type, spirits: p.bar.spirits.slice(), wine: p.bar.wine.slice(), beer: p.bar.beer.slice(), cocktails: (p.bar.cocktails || []).slice(), inclusions: p.bar.inclusions ? p.bar.inclusions.replace(/\s*Station set up on.*$/i, "").replace(/\.$/, "") + "." : "Assorted soft drinks, sparkling and bottled water, fruit juices, tonic, club soda, ginger ale, sour mix, drink garnishes, linen-like cocktail napkins, appropriate glassware, ice, serving equipment, and Puff 'n Stuff Catering's liquor liability insurance.", headline: [p.bar.hours ? `${titleCase(NUM[p.bar.hours] || String(p.bar.hours))}-hour ${String(p.bar.type || "").toLowerCase()}` : p.bar.type, barOpen && barClose ? `${barOpen} – ${barClose}` : ""].filter(Boolean).join(" • "), bartenders: bart ? `${titleCase(NUM[bart] || String(bart))} bartender${bart === 1 ? " is" : "s are"}` : "" },
+      bar: { show: !!p.bar.type, type: p.bar.type, spirits: p.bar.spirits.slice(), wine: p.bar.wine.slice(), beer: p.bar.beer.slice(), mixers: (p.bar.mixers || []).slice(), cocktails: (p.bar.cocktails || []).slice(), inclusions: p.bar.inclusions ? p.bar.inclusions.replace(/\s*Station set up on.*$/i, "").replace(/\.$/, "") + "." : "Assorted soft drinks, sparkling and bottled water, fruit juices, tonic, club soda, ginger ale, sour mix, drink garnishes, linen-like cocktail napkins, appropriate glassware, ice, serving equipment, and Puff 'n Stuff Catering's liquor liability insurance.", headline: [p.bar.hours ? `${titleCase(NUM[p.bar.hours] || String(p.bar.hours))}-hour ${String(p.bar.type || "").toLowerCase()}` : p.bar.type, barOpen && barClose ? `${barOpen} – ${barClose}` : ""].filter(Boolean).join(" • "), bartenders: bart ? `${titleCase(NUM[bart] || String(bart))} bartender${bart === 1 ? " is" : "s are"}` : "" },
       details: {
         colA_title: "Tabletop & Service", colA: inclusionPhrases(p.sections).slice(0, 6),
         colB_title: style === "wedding" ? "Rentals & Linen" : "Setup", colB: rentals.length ? rentals : ["Tables and linens: to be confirmed"],
@@ -1989,7 +1997,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       if (Math.abs(sum - num(sub.amount)) > 0.05) f.push({ lvl: "warn", t: `The price lines on the SEO add up to ${fmt(sum)}, but its subtotal says ${fmt(num(sub.amount))}. The client will see both numbers, so check the SEO in Caterease before sending.` });
     }
     if (PARSED && PARSED.bar && PARSED.bar.extras && PARSED.bar.extras.length) f.push({ lvl: "info", t: "Beverages on the SEO that the bar page doesn't show: " + PARSED.bar.extras.join("; ") + ". Add them under Bar inclusions or the menu if the client should see them." });
-    if (M.bar.show && !(M.bar.spirits.length + M.bar.wine.length + M.bar.beer.length)) f.push({ lvl: "warn", t: "The bar page is on, but the SEO doesn't list any brands. Add them under Bar, or turn the bar page off." });
+    if (M.bar.show && !(M.bar.spirits.length + M.bar.wine.length + M.bar.beer.length + (M.bar.mixers || []).length)) f.push({ lvl: "warn", t: "The bar page is on, but the SEO doesn't list any brands. Add them under Bar, or turn the bar page off." });
     return f;
   }
 
@@ -2111,7 +2119,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
     const B = M.bar;
     $("#ed-bar").innerHTML = `<h2>Bar <label class="inline"><input type="checkbox" data-path="bar.show"${B.show ? " checked" : ""}> Include the bar page</label></h2>${B.show ? `<div class="grid">
       ${field("Headline", "bar.headline", B.headline, { wide: true })}
-      ${field("Spirits (one per line)", "bar.spirits", B.spirits.join("\n"), { area: true, rows: 5 })}${field("Wine (one per line)", "bar.wine", B.wine.join("\n"), { area: true, rows: 5 })}${field("Beer (one per line)", "bar.beer", B.beer.join("\n"), { area: true, rows: 5 })}
+      ${field("Spirits (one per line)", "bar.spirits", B.spirits.join("\n"), { area: true, rows: 5 })}${field("Wine (one per line)", "bar.wine", B.wine.join("\n"), { area: true, rows: 5 })}${field("Beer (one per line)", "bar.beer", B.beer.join("\n"), { area: true, rows: 5 })}${field("Mixers & garnishes (one per line)", "bar.mixers", (B.mixers || []).join("\n"), { area: true, rows: 5 })}
       ${field("Specialty cocktails (one per line, Name: ingredients)", "bar.cocktails", (B.cocktails || []).join("\n"), { area: true, wide: true, rows: 3 })}
       ${field("Bar inclusions", "bar.inclusions", B.inclusions, { area: true, wide: true, rows: 3 })}</div>` : ""}`;
     const D = M.details;
