@@ -227,6 +227,7 @@ button.add:hover{border-color:var(--mr);color:var(--mr)}
 .nums li:before{content:"\2022\00a0\00a0 "}
 .blist{list-style:none;padding:0;margin:.06in 0 0;color:var(--soft);font-size:9.2pt;line-height:1.7}
 .blist li+li{margin-top:.07in}
+.ckopt{font-size:7.4pt;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin-top:.04in}
 .blist .ckd{display:block;font-size:.86em;line-height:1.4;color:var(--mute,#7a7a78);font-style:italic}
 .bargrid{position:absolute;left:.9in;top:2.95in;width:5.35in;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule);background:var(--paper)}
 .bc{padding:.26in .28in}.br{border-right:1px solid var(--rule)}.bb{border-bottom:1px solid var(--rule)}
@@ -287,6 +288,9 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       </div>
       <div class="updates" id="updates">
         <h3>Recent updates</h3>
+        <div class="day"><span>Dec 23</span><ul>
+          <li>Optional signature cocktails and mocktails on the SEO ("Option to Add Signature Cocktails") now show on the bar page with their price, marked Optional. Edit them in the Bar section.</li>
+        </ul></div>
         <div class="day"><span>Dec 17</span><ul>
           <li>Full Bar Set Up SEOs read as a set-up bar: the headline says Full Bar Set Up, and the sodas, juices and garnishes show under Mixers & Garnishes instead of Beer.</li>
         </ul></div>
@@ -370,7 +374,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
   </div>
 </div>
 <div id="out"></div>
-<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-17.1700"};</script>
+<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-23.1430"};</script>
 <script>
 // Shared by the browser tool and the Node test harness.
 // Turns a pdf.js document into visual rows that carry position and type style,
@@ -859,6 +863,29 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
           } else bar.extras.push(clean(q[1]));
         }
         else if (/^ADD\s+[A-Z]/.test(l) && l === l.toUpperCase()) bar.extras.push(clean(l));
+      }
+      // "Option to Add Signature Cocktails" / "$15.00 per cocktail", then Name / ingredients pairs:
+      // kept as lines for the bar page, "# Heading | price" then "Name: ingredients"
+      bar.optional = [];
+      const OPT = /^Option(?:al)?\s+to\s+Add\s+(.+)$/i;
+      const junk = (x) => /Catering, LLC|Page \d+ of \d+|SPECIAL EVENT ORDER|^[A-Z][a-z]+ \d{1,2}, \d{4}$|\(\d{3}\)\s*\d{3}-\d{4}/.test(x);
+      for (let j = bl + 1; j < lines.length; j++) {
+        if (/Beverages\s*:|SERVICE PERSONNEL/i.test(lines[j])) break;
+        const om = clean(lines[j]).match(OPT);
+        if (!om) continue;
+        let k = j + 1, price = "";
+        if (/^\$[\d,.]+/.test(clean(lines[k] || ""))) { price = clean(lines[k]); k++; }
+        const items = []; let nm = null;
+        for (; k < lines.length; k++) {
+          const x = clean(lines[k]);
+          if (OPT.test(x) || /Beverages\s*:|SERVICE PERSONNEL|^\(\d+\)\s/i.test(x)) break;
+          if (!x || junk(x)) continue;
+          if (nm !== null && /,|&/.test(x)) { items.push(nm + ": " + x.replace(/[.]\s*$/, "")); nm = null; }
+          else { if (nm !== null) items.push(nm); nm = /[A-Z]{3}/.test(x) ? titleCase(x) : x; }
+        }
+        if (nm !== null) items.push(nm);
+        if (items.length) bar.optional.push("# " + clean(om[1]) + (price ? " | " + price : ""), ...items);
+        j = k - 1;
       }
     }
     // beverages without a bar (coffee, iced coffee, a signature mocktail): read them as their own menu section
@@ -1380,7 +1407,18 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
           // two columns: spirits | wine + beer, or wine | beer when there are no spirits
           const left = g.slice(0, 1), right = g.slice(1);
           // specialty cocktails go under the shorter column
-          if (ck.length) { const n = (c) => c.reduce((t, x) => t + x[1].length + 1.5, 0); (n(left) <= n(right) ? left : right).push(["Specialty Cocktails", ck, ckList]); }
+          const n = (c) => c.reduce((t, x) => t + (x[3] || x[1].length) + 1.5, 0);
+          if (ck.length) (n(left) <= n(right) ? left : right).push(["Specialty Cocktails", ck, ckList]);
+          // optional add-on drinks ("Option to Add Signature Mocktails | $10.00 per mocktail"): each group under the shorter column
+          const og = [];
+          for (const ln of (b.optional || []).map((x) => String(x).trim()).filter(Boolean)) {
+            if (/^#/.test(ln)) { const [h, pr] = ln.replace(/^#\s*/, "").split("|").map((x) => x.trim()); og.push({ h, pr: pr || "", items: [] }); }
+            else { if (!og.length) og.push({ h: "Signature Drinks", pr: "", items: [] }); og[og.length - 1].items.push(ln); }
+          }
+          for (const o of og.filter((o) => o.items.length)) {
+            const html = `<div class="ckopt">Optional${o.pr ? " &nbsp;•&nbsp; " + esc(o.pr) : ""}</div><ul class="blist">${o.items.map((x) => { const i = x.indexOf(":"); return i > 0 ? `<li>${esc(x.slice(0, i).trim())}<span class="ckd">${esc(x.slice(i + 1).trim())}</span></li>` : `<li>${esc(x)}</li>`; }).join("")}</ul>`;
+            (n(left) <= n(right) ? left : right).push([esc(o.h), o.items, html, o.items.length * 1.7 + 1]);
+          }
           return `<div class="bc br bb">${col(left)}</div><div class="bc bb">${col(right)}</div>`;
         })()}
         <div class="bc br"><div class="bh">Bar Inclusions</div><p class="lead" style="font-size:9pt;margin-top:.08in">${esc(b.inclusions)}</p></div>
@@ -1643,6 +1681,11 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       const bottom = () => (grid.getBoundingClientRect().bottom - pg.getBoundingClientRect().top) / 96;
       let fs = 9.2;
       while (bottom() > 9.25 && fs > 7.2) { fs -= 0.4; grid.querySelectorAll(".blist, .blist li").forEach((x) => { x.style.fontSize = fs + "pt"; x.style.lineHeight = "1.5"; }); }
+      // still long (optional drinks): drop the photo beside the inclusions and run the inclusions full width, then tighten them
+      const ph = grid.querySelector(".pbox"), incBox = grid.querySelector(".bc.br:not(.bb)"), inc = incBox && incBox.querySelector(".lead");
+      if (bottom() > 9.25 && ph && incBox) { ph.style.display = "none"; incBox.style.gridColumn = "1 / -1"; incBox.style.borderRight = "0"; }
+      let ifs = 9;
+      while (bottom() > 9.25 && inc && ifs > 7.4) { ifs -= 0.4; inc.style.fontSize = ifs + "pt"; inc.style.lineHeight = "1.4"; }
       note.style.top = Math.max(9.0, bottom() + 0.18) + "in";
     });
     // The Signature has no accented letters or en dash: "Entrée" -> "Entree" in script lines only
@@ -1935,7 +1978,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       introText: options ? `This proposal presents your ${pkg ? pkg.package + " " : ""}menu with the full range of selections available to you. Once you have chosen your favorites, we will finalize your menu and confirm every detail.` : "This proposal presents your confirmed menu and every detail of your event.",
       menuLead: "",
       sections,
-      bar: { show: !!p.bar.type, type: p.bar.type, spirits: p.bar.spirits.slice(), wine: p.bar.wine.slice(), beer: p.bar.beer.slice(), mixers: (p.bar.mixers || []).slice(), cocktails: (p.bar.cocktails || []).slice(), inclusions: p.bar.inclusions ? p.bar.inclusions.replace(/\s*Station set up on.*$/i, "").replace(/\.$/, "") + "." : "Assorted soft drinks, sparkling and bottled water, fruit juices, tonic, club soda, ginger ale, sour mix, drink garnishes, linen-like cocktail napkins, appropriate glassware, ice, serving equipment, and Puff 'n Stuff Catering's liquor liability insurance.", headline: [p.bar.hours ? `${titleCase(NUM[p.bar.hours] || String(p.bar.hours))}-hour ${String(p.bar.type || "").toLowerCase()}` : p.bar.type, barOpen && barClose ? `${barOpen} – ${barClose}` : ""].filter(Boolean).join(" • "), bartenders: bart ? `${titleCase(NUM[bart] || String(bart))} bartender${bart === 1 ? " is" : "s are"}` : "" },
+      bar: { show: !!p.bar.type, type: p.bar.type, spirits: p.bar.spirits.slice(), wine: p.bar.wine.slice(), beer: p.bar.beer.slice(), mixers: (p.bar.mixers || []).slice(), cocktails: (p.bar.cocktails || []).slice(), optional: (p.bar.optional || []).slice(), inclusions: p.bar.inclusions ? p.bar.inclusions.replace(/\s*Station set up on.*$/i, "").replace(/\.$/, "") + "." : "Assorted soft drinks, sparkling and bottled water, fruit juices, tonic, club soda, ginger ale, sour mix, drink garnishes, linen-like cocktail napkins, appropriate glassware, ice, serving equipment, and Puff 'n Stuff Catering's liquor liability insurance.", headline: [p.bar.hours ? `${titleCase(NUM[p.bar.hours] || String(p.bar.hours))}-hour ${String(p.bar.type || "").toLowerCase()}` : p.bar.type, barOpen && barClose ? `${barOpen} – ${barClose}` : ""].filter(Boolean).join(" • "), bartenders: bart ? `${titleCase(NUM[bart] || String(bart))} bartender${bart === 1 ? " is" : "s are"}` : "" },
       details: {
         colA_title: "Tabletop & Service", colA: inclusionPhrases(p.sections).slice(0, 6),
         colB_title: style === "wedding" ? "Rentals & Linen" : "Setup", colB: rentals.length ? rentals : ["Tables and linens: to be confirmed"],
@@ -2121,6 +2164,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       ${field("Headline", "bar.headline", B.headline, { wide: true })}
       ${field("Spirits (one per line)", "bar.spirits", B.spirits.join("\n"), { area: true, rows: 5 })}${field("Wine (one per line)", "bar.wine", B.wine.join("\n"), { area: true, rows: 5 })}${field("Beer (one per line)", "bar.beer", B.beer.join("\n"), { area: true, rows: 5 })}${field("Mixers & garnishes (one per line)", "bar.mixers", (B.mixers || []).join("\n"), { area: true, rows: 5 })}
       ${field("Specialty cocktails (one per line, Name: ingredients)", "bar.cocktails", (B.cocktails || []).join("\n"), { area: true, wide: true, rows: 3 })}
+      ${field("Optional add-on drinks (# Heading | price, then Name: ingredients)", "bar.optional", (B.optional || []).join("\n"), { area: true, wide: true, rows: 5 })}
       ${field("Bar inclusions", "bar.inclusions", B.inclusions, { area: true, wide: true, rows: 3 })}</div>` : ""}`;
     const D = M.details;
     $("#ed-details").innerHTML = `<h2>Event details page</h2><div class="grid">
