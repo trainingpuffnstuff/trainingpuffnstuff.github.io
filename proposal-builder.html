@@ -288,6 +288,10 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
       </div>
       <div class="updates" id="updates">
         <h3>Recent updates</h3>
+        <div class="day"><span>Dec 29</span><ul>
+          <li>"Option to Upgrade to Full Bar" on a wine and beer bar SEO now shows on the bar page with its price and the spirits and extras the upgrade adds.</li>
+          <li>Bar Inclusions are read from the SEO when they sit under the brand list without their own heading, instead of showing the standard full bar list.</li>
+        </ul></div>
         <div class="day"><span>Dec 23</span><ul>
           <li>Optional signature cocktails and mocktails on the SEO ("Option to Add Signature Cocktails") now show on the bar page with their price, marked Optional. Edit them in the Bar section.</li>
         </ul></div>
@@ -374,7 +378,7 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
   </div>
 </div>
 <div id="out"></div>
-<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-23.1430"};</script>
+<script>window.PB_CONFIG={assetBase:"proposal-builder/",lookbookBase:"img/menu/",lookbookPage:"menu-lookbook.html",reportTo:"rosie@puffnstuff.com",version:"2026-12-29.1415"};</script>
 <script>
 // Shared by the browser tool and the Node test harness.
 // Turns a pdf.js document into visual rows that carry position and type style,
@@ -847,6 +851,22 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
           if (/\.\s*$/.test(lines[j])) break;
         }
         bar.inclusions = clean(tx.join(" "));
+      } else {
+        // no "Bar Inclusions" header: the paragraph after the brand list and the "Listed brands..." note
+        let j = bl + 1, seen = false;
+        for (; j < lines.length && j < bl + 12; j++) {
+          if (/Beverages\s*:|SERVICE PERSONNEL|^\(\d+\)\s|^Option/i.test(lines[j])) { j = -1; break; }
+          if (/equal or greater quality/i.test(lines[j])) { seen = true; j++; break; }
+        }
+        const tx = [];
+        if (seen) for (let n = 0; j < lines.length && n < 6; j++) {
+          const r = rows[j];
+          if (isFooter(r) || isPageHeader(r) || /^SPECIAL EVENT ORDER|^QTY\b|Catering, LLC|Page \d+ of \d+/i.test(lines[j])) continue;
+          if (/Beverages\s*:|SERVICE PERSONNEL|^\(\d+\)\s|^Option/i.test(lines[j])) break;
+          tx.push(lines[j]); n++;
+          if (/\.\s*$/.test(lines[j])) break;
+        }
+        if (tx.length && /glassware|napkin|insurance|ice\b/i.test(tx.join(" "))) bar.inclusions = clean(tx.join(" "));
       }
       // other beverage lines the bar page doesn't carry (specialty cocktails, add-ons)
       for (let j = bl + 1; j < lines.length; j++) {
@@ -885,6 +905,35 @@ table.inv tr.tr td{border-top:1px solid var(--rule);padding-top:.08in}
         }
         if (nm !== null) items.push(nm);
         if (items.length) bar.optional.push("# " + clean(om[1]) + (price ? " | " + price : ""), ...items);
+        j = k - 1;
+      }
+      // "Option to Upgrade to Full Bar" / "additional $6.00 per guest", then the full bar's own brand list and inclusions:
+      // list what the upgrade adds over the booked bar
+      const UPG = /^Option(?:al)?\s+to\s+Upgrade\s+(?:to\s+)?(.+)$/i;
+      for (let j = bl + 1; j < lines.length; j++) {
+        if (/Beverages\s*:|SERVICE PERSONNEL/i.test(lines[j])) break;
+        const um = clean(lines[j]).match(UPG);
+        if (!um) continue;
+        let k = j + 1, price = "";
+        if (/^(?:additional\s+|add\s+)?\$[\d,.]+/i.test(clean(lines[k] || ""))) { price = clean(lines[k]).replace(/^./, (c) => c.toUpperCase()); k++; }
+        const tx = [];
+        for (; k < lines.length; k++) {
+          const x = clean(lines[k]);
+          if (OPT.test(x) || UPG.test(x) || /Beverages\s*:|SERVICE PERSONNEL/i.test(x)) break;
+          if (!x || junk(x) || /Listed brands|may (?:be )?substitut|equal or greater/i.test(x)) continue;
+          if (/\bFrom\s+\d|^\(\d+\)/i.test(x) && !tx.length) continue; // "Full Bar From 6:30PM - 7:30PM"
+          tx.push(x);
+        }
+        const all = clean(tx.join(" "));
+        const cut = all.indexOf(".");
+        const brands = (cut > 0 ? all.slice(0, cut) : all).split(";").flatMap((g) => g.split(/,(?![^(]*\))/)).flatMap((w) => /sauvignon|cabernet|pinot|chardonnay/i.test(w) ? w.split(/\s+&\s+/) : [w]).map(clean).filter(Boolean);
+        const have = [].concat(bar.spirits, bar.wine, bar.beer).map((x) => x.toLowerCase());
+        const adds = brands.filter((x) => !have.includes(x.toLowerCase()));
+        const incHave = (bar.inclusions || lines.slice(bl, j).join(" ")).toLowerCase();
+        const incAdds = (cut > 0 ? all.slice(cut + 1) : "").split(/,|\band\b/).map((x) => clean(x).replace(/[.]$/, "")).filter((x) => x && x.length < 30 && !incHave.includes(x.toLowerCase()));
+        const items = adds.slice();
+        if (incAdds.length) items.push("Plus " + incAdds.join(", "));
+        if (items.length) bar.optional.push("# Upgrade to " + clean(um[1]) + (price ? " | " + price : ""), ...items);
         j = k - 1;
       }
     }
