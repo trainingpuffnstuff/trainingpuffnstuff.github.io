@@ -167,7 +167,7 @@ var c=document.getElementById(&#x27;c&#x27;),x=c.getContext(&#x27;2d&#x27;),W,H,
 function size(){W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
 size();window.addEventListener(&#x27;resize&#x27;,size);
 var N=210,FIVE=192,COLS=17,low={},s=7,k=0;
-while(k&lt;N-FIVE){s=(s*73+41)%N;if(!low[s]){low[s]=1;k++}}
+while(k&lt;N-FIVE){s=(s*73+41)%N;while(low[s])s=(s+1)%N;low[s]=1;k++}
 var FILL=6500,HOLD=13000,OUT=1200,T=FILL+HOLD+OUT,still=window.matchMedia&amp;&amp;window.matchMedia(&#x27;(prefers-reduced-motion: reduce)&#x27;).matches;
 function star(cx,cy,r){x.beginPath();for(var i=0;i&lt;10;i++){var a=-Math.PI/2+i*Math.PI/5,q=i%2?r*0.45:r;x.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}x.closePath()}
 var t0=performance.now();
