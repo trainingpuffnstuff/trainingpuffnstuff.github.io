@@ -361,6 +361,12 @@ textarea.fi { min-height: 66px; line-height: 1.5; }
   <!-- ── Sidebar ─────────────────────────────────────────── -->
   <aside id="sidebar">
 
+    <!-- SEO upload -->
+    <div class="slab">
+      <div class="slab-title">Upload the SEO</div>
+      <div id="seo-panel"></div>
+    </div>
+
     <!-- Logo upload + toggle -->
     <div class="slab">
       <div class="slab-title">Logo</div>
@@ -503,6 +509,7 @@ GF | DF</code>
 <div id="print-area"></div>
 
 <!-- ═══════════════════════ JS ═══════════════════════════════ -->
+<script src="seo-upload.js"></script>
 <script>
 /* ── State ────────────────────────────────────────────────── */
 let cards = [
@@ -873,7 +880,7 @@ function doPrint() {
     <div class="p-sp"></div>
     <div class="p-alg-block">
       <div class="p-rule"></div>
-      <div class="p-alg">${esc(c.allergens)||'—'}</div>
+      <div class="p-alg">${esc(c.allergens)||'&nbsp;'}</div>
       <div class="p-rule"></div>
     </div>
     <div class="p-logo">${frontLogo}</div>
@@ -886,6 +893,19 @@ function doPrint() {
 
 /* ── Init ─────────────────────────────────────────────────── */
 render();
+
+SEO_UPLOAD.mount(document.getElementById('seo-panel'), {
+  noun: 'card', title: 'Tent Cards',
+  onItems(items, events) {
+    cards = items.map(i => ({ id: nxtId++, name: i.name, description: i.desc,
+      allergens: [i.tags, i.contains ? 'Contains: ' + i.contains : ''].filter(Boolean).join('  |  ') }));
+    if (!cards.length) cards = [{ id: nxtId++, name: '', description: '', allergens: '' }];
+    sel = cards[0].id;
+    // full service events get the Events | Catering logo, drop-offs and pickups the Delivery one
+    if (events.length) setLogoMode(events.every(e => e.delivery) ? 'delivery' : 'catering');
+    render();
+  }
+});
 </script>
 </body>
 </html>

@@ -375,6 +375,11 @@
   <aside class="panel">
 
     <div class="panel-section">
+      <h2>Upload the SEO</h2>
+      <div id="seo-panel"></div>
+    </div>
+
+    <div class="panel-section">
       <h2>Load a Shopify Order</h2>
       <div class="load-row">
         <input type="text" id="order-number" placeholder="Order # (e.g. 21028)" onkeydown="if(event.key==='Enter')loadOrder()">
@@ -385,7 +390,7 @@
     </div>
 
     <div class="panel-section">
-      <h2>Paste Menu Items</h2>
+      <h2>Edit or Paste Menu Items</h2>
       <textarea id="menu-input" placeholder="Greek Salad
 Shredded Romaine, Grilled Vegetables, Country Olives, Heirloom Tomatoes, Pickled Cucumbers, Feta, Herb Vinaigrette
 VEG, GF, NF
@@ -448,14 +453,15 @@ Contains: Fish, Dairy"></textarea>
     <div class="cards-grid" id="cards-grid">
       <div class="empty-state">
         <div class="big-icon">🍽️</div>
-        <h3>Paste your menu items</h3>
-        <p>Add item names, descriptions, and dietary/allergen info in the panel on the left, then click Generate Cards.</p>
+        <h3>Drop an SEO to start</h3>
+        <p>Stickers fill in by themselves. You can also load a Shopify order or paste the menu by hand.</p>
       </div>
     </div>
   </main>
 
 </div>
 
+<script src="seo-upload.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════
 //  DATA
@@ -502,7 +508,7 @@ const ALLERGEN_ABBREV = {
 };
 
 const DIETARY_STYLES = {
-  'V':      { label: 'Vegetarian' },
+  'V':      { label: 'Vegan' },
   'VEG':    { label: 'Vegetarian' },
   'VG':     { label: 'Vegan' },
   'VE':     { label: 'Vegan' },
@@ -531,23 +537,13 @@ let currentItems = [];
 //  PARSER
 // ═══════════════════════════════════════════════════════
 
+// Prints each allergen as written; only the letter codes (MK, CE, SO…) are spelled out
 function parseAllergens(str) {
-  const found = new Map();
-  // Try abbreviations first
-  const abbrPattern = /\b(CE|MK|MU|SD|SE|SO|VE|C|E|F|G|L|M|N|P|W)\b/g;
-  const abbrMatches = str.match(abbrPattern);
-  if (abbrMatches) {
-    for (const ab of abbrMatches) {
-      const key = ALLERGEN_ABBREV[ab.toUpperCase()];
-      if (key && ALLERGEN_MAP[key]) found.set(ALLERGEN_MAP[key].label, ALLERGEN_MAP[key]);
-    }
-  }
-  // Try full words
-  const lower = str.toLowerCase();
-  for (const [keyword, info] of Object.entries(ALLERGEN_MAP)) {
-    if (lower.includes(keyword)) found.set(info.label, info);
-  }
-  return Array.from(found.values());
+  const seen = new Set();
+  return str.split(/[,;]|\band\b/i).map(p => p.trim().replace(/[.]$/, '')).filter(Boolean).map(p => {
+    const code = ALLERGEN_ABBREV[p];
+    return { label: code ? ALLERGEN_MAP[code].label : p.charAt(0).toUpperCase() + p.slice(1) };
+  }).filter(a => !seen.has(a.label) && seen.add(a.label));
 }
 
 function parseDietaryTags(str) {
@@ -571,19 +567,12 @@ function isTagOnlyLine(str) {
   return parts.length > 0 && parts.every(p => DIETARY_TAG_WORDS.has(p.toUpperCase()));
 }
 
-function stripAnnotations(str) {
-  return str
-    .replace(/\(?\b(VEGAN|VEG|VG|VE|GF|DF|NF|EF|SF|HALAL|KOSHER|SPICY|H|K|V|N)\b\)?/gi, '')
-    .replace(/^\s*[\d]+[.)]\s*/, '')
-    .replace(/[-–—]\s*$/, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 // Only treat explicitly labelled lines as allergen lines — never scan ingredient text
 function isAllergenLine(str) {
   return /^(contains|allergens?|allergies|allergy info|may contain|free from|without)\s*:/i.test(str.trim());
 }
+
+const NAME_TAGS = /(?:[\s,;·•|\/-]+\(?(?:VEGAN|VEG|VG|VE|GF|DF|NF|EF|SF|HALAL|KOSHER|SPICY|H|K|V|N)\)?)+\s*$/;
 
 function parseMenuText(raw) {
   const blocks = raw.trim().split(/\n\s*\n/);
@@ -594,8 +583,11 @@ function parseMenuText(raw) {
     if (!lines.length) continue;
 
     const firstLine = lines[0];
-    const dietary = parseDietaryTags(firstLine);
-    const name = stripAnnotations(firstLine);
+    // Tags on the name line count only at the end and in capitals, so "Mac N Cheese" keeps its N
+    const tail = firstLine.match(NAME_TAGS);
+    const dietary = tail ? parseDietaryTags(tail[0]) : [];
+    const name = (tail ? firstLine.slice(0, tail.index) : firstLine)
+      .replace(/^\s*\d+[.)]\s*/, '').replace(/[\s,;·•–—-]+$/, '').replace(/\s+/g, ' ').trim();
     if (!name) continue;
 
     let descParts = [];
@@ -740,13 +732,28 @@ function renderCards(items) {
     count.textContent = '0 cards';
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.innerHTML = `<div class="big-icon">🍽️</div><h3>Paste your menu items</h3><p>Add item names, descriptions, and dietary/allergen info in the panel on the left, then click Generate Cards.</p>`;
+    empty.innerHTML = `<div class="big-icon">🍽️</div><h3>Drop an SEO to start</h3><p>Stickers fill in by themselves. You can also load a Shopify order or paste the menu by hand.</p>`;
     grid.appendChild(empty);
     return;
   }
 
   count.textContent = `${items.length} card${items.length !== 1 ? 's' : ''}`;
   for (const item of items) grid.appendChild(buildCard(item));
+  fitCards();
+}
+
+// Long descriptions shrink until the tags and logo fit on the sticker
+function fitCards() {
+  document.querySelectorAll('.menu-card').forEach(card => {
+    const desc = card.querySelector('.card-desc'), name = card.querySelector('.card-name');
+    const over = () => card.scrollHeight > card.clientHeight + 1 || [...card.children].some(c => c.scrollHeight > c.clientHeight + 2);
+    for (const [el, min] of [[desc, 8], [name, 13]]) {
+      if (!el) continue;
+      el.style.fontSize = '';
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (over() && size > min) { size -= 0.5; el.style.fontSize = size + 'px'; }
+    }
+  });
 }
 
 // ═══════════════════════════════════════════════════════
@@ -924,6 +931,11 @@ function addOrderToCards() {
 // ═══════════════════════════════════════════════════════
 
 document.getElementById('logo-preview-panel').src = logoDataURL;
+
+SEO_UPLOAD.mount(document.getElementById('seo-panel'), {
+  dark: true, noun: 'sticker', title: 'OL500 Stickers',
+  onItems(items) { document.getElementById('menu-input').value = SEO_UPLOAD.toText(items); generateCards(); }
+});
 
 document.getElementById('menu-input').addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.key === 'Enter') generateCards();
