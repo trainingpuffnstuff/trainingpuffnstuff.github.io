@@ -842,13 +842,16 @@
           if (i.section !== sec) { sec = i.section; if (sec && sec !== "Menu") d.appendChild(el("div", "su-sec", sec)); }
           const r = el("div", "su-r" + (i.count ? "" : " off")), nm = el("div", "su-n", opt.onPick ? "" : i.name + " ");
           // onPick: clicking the dish shows its card in the tool's preview
-          if (opt.onPick) { const b = el("button", "su-p", i.name); b.type = "button"; b.onclick = () => { if (go && !go.hidden) go.click(); opt.onPick(i); }; nm.append(b, " "); }
+          if (opt.onPick) { const b = el("button", "su-p", i.shown || i.name); b.type = "button"; b.onclick = () => { if (go && !go.hidden) go.click(); opt.onPick(i); }; nm.append(b, " "); }
           rowOf.set(i, r);
           if (i.qty) nm.appendChild(el("span", "su-q", "(SEO qty " + i.qty + ")"));
           for (const c of i.checks) nm.appendChild(el("span", "su-w", "Check: " + c));
           if (i.cut.length) nm.appendChild(el("span", "su-c", "Left off: " + i.cut.join("; ")));
           const q = el("input");
-          if (opt.counts) { q.type = "number"; q.min = 0; q.max = 99; q.value = i.count; q.oninput = () => { i.count = Math.max(0, Math.min(99, parseInt(q.value, 10) || 0)); r.classList.toggle("off", !i.count); upd(); }; }
+          if (opt.counts) { q.type = "number"; q.min = 0; q.max = 99; q.value = i.count; 
+            const set = () => { i.count = Math.max(0, Math.min(99, parseInt(q.value, 10) || 0)); r.classList.toggle("off", !i.count); };
+            // live: the tool keeps hand edits, so a new count applies at once with no Update button
+            if (opt.live) q.onchange = () => { set(); q.value = i.count; stat(); send(); }; else q.oninput = () => { set(); upd(); }; }
           else { q.type = "checkbox"; q.checked = !!i.count; q.style.width = "20px"; q.style.height = "20px"; q.onchange = () => { i.count = q.checked ? 1 : 0; r.classList.toggle("off", !i.count); upd(); }; }
           q.setAttribute("aria-label", (opt.counts ? "How many " + opt.noun + "s for " : "Include ") + i.name);
           r.append(nm, q); d.appendChild(r);
@@ -858,6 +861,14 @@
       });
       if (evs.length) { go = el("button", "su-go"); go.type = "button"; go.hidden = true; go.onclick = () => { send(); go.hidden = true; }; list.appendChild(go); }
     }
+    const stat = (bad) => {
+      const ck = evs.reduce((a, e) => a + e.items.filter((i) => i.count && i.checks.length).length, 0);
+      msg.textContent = (evs.length ? plural(total()) + " ready." + (ck ? " " + ck + (ck === 1 ? " dish" : " dishes") + " to check below." : "") : "") + (bad && bad.length ? " " + bad.join(" ") : "");
+      msg.className = "su-msg" + (bad && bad.length ? " bad" : "");
+    };
+    // a card renamed in the tool keeps the same name in the list
+    const rename = (item, name) => { item.shown = name; const r = rowOf.get(item), b = r && r.querySelector(".su-p"); if (b) b.textContent = name || item.name; };
+    const clear = () => { evs = []; msg.textContent = ""; draw(); };
     async function add(files) {
       files = [...files]; if (!files.length) return;
       if (opt.single) { files = files.slice(0, 1); evs = []; }
@@ -871,9 +882,7 @@
         } catch (err) { bad.push(f.name + ": " + err.message); }
       }
       evs.sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0));
-      const ck = evs.reduce((a, e) => a + e.items.filter((i) => i.count && i.checks.length).length, 0);
-      msg.textContent = (evs.length ? plural(total()) + " ready." + (ck ? " " + ck + (ck === 1 ? " dish" : " dishes") + " to check below." : "") : "") + (bad.length ? " " + bad.join(" ") : "");
-      if (bad.length) msg.className = "su-msg bad";
+      stat(bad);
       draw();
       if (evs.length) { send(); document.title = (opt.title || "Labels") + " - " + evs.map((e) => e.party).join(", ").slice(0, 80); }
     }
@@ -883,7 +892,7 @@
     addEventListener("dragover", (e) => { if (isPdf(e)) { e.preventDefault(); drop.classList.add("over"); } });
     addEventListener("dragleave", (e) => { if (!e.relatedTarget) drop.classList.remove("over"); });
     addEventListener("drop", (e) => { if (isPdf(e)) { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); } });
-    return { add, mark, get events() { return evs; } };
+    return { add, mark, rename, clear, get events() { return evs; } };
   }
   // the pasted-list format every label tool already understands
   const toText = (items) => items.map((i) => [i.name, i.desc, i.tags, i.contains ? "Contains: " + i.contains : ""].filter(Boolean).join("\n")).join("\n\n");

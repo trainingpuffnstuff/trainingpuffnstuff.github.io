@@ -350,6 +350,7 @@ textarea.fi { min-height: 66px; line-height: 1.5; }
 /* ── Card navigation ────────────────────────────────────────── */
 #pane { justify-content: safe center !important; gap: 10px !important; }
 #pc-wrap { flex-shrink: 0; }
+#hand-title { margin: 12px 0 4px; font-size: 11px; font-weight: 700; color: #5b5b57; }
 #pane-nav { display:flex; align-items:center; gap:14px; font-size:14px; flex-shrink:0; }
 #pane-nav button { width:40px; height:40px; border:1px solid #bbb; border-radius:6px; background:#fff; font:inherit; font-size:22px; line-height:1; cursor:pointer; }
 #pane-nav button:hover:not(:disabled) { border-color:#111; }
@@ -372,31 +373,10 @@ textarea.fi { min-height: 66px; line-height: 1.5; }
 
     <!-- SEO upload -->
     <div class="slab">
-      <div class="slab-title">Upload the SEO</div>
-      <div id="seo-panel"></div>
-    </div>
-
-    <!-- Logo upload + toggle -->
-    <div class="slab">
-      <div class="slab-title">Logo</div>
-      <div class="logo-toggle-row">
-        <button class="logo-tog sel" id="ltog-delivery" onclick="setLogoMode('delivery')">Delivery</button>
-        <button class="logo-tog"     id="ltog-catering" onclick="setLogoMode('catering')">Events | Catering</button>
-      </div>
-      <div id="logo-zone">
-        <input type="file" id="logo-input" accept="image/*">
-        <img id="logo-thumb" alt="Logo preview">
-        <div id="logo-hint">
-          Click or drag to replace logo<br>
-          <span id="logo-hint-sub">Delivery version · pre-loaded</span>
-        </div>
-        <button id="logo-rm" onclick="removeLogo(event)">Restore default</button>
-      </div>
-    </div>
-
-    <!-- Card list -->
-    <div class="slab">
       <div class="slab-title">Cards</div>
+      <div id="seo-panel"></div>
+      <!-- cards typed or pasted in; SEO dishes are listed in the panel above -->
+      <div id="hand-title">Added by hand</div>
       <div id="card-list"></div>
       <div class="card-btns">
         <button onclick="addCard()">+ Add Card</button>
@@ -405,7 +385,7 @@ textarea.fi { min-height: 66px; line-height: 1.5; }
     </div>
 
     <!-- Edit form -->
-    <div class="slab" style="flex:1;">
+    <div class="slab">
       <div class="slab-title">Edit Selected Card</div>
       <div id="form-empty">Select a card to edit</div>
       <div id="form-fields" style="display:none;">
@@ -426,6 +406,24 @@ textarea.fi { min-height: 66px; line-height: 1.5; }
                  oninput="setField('allergens', this.value)">
           <div class="fhint">GF · VEG · V · DF · NF · Contains Nuts · etc.</div>
         </div>
+      </div>
+    </div>
+
+    <!-- Logo upload + toggle -->
+    <div class="slab">
+      <div class="slab-title">Logo</div>
+      <div class="logo-toggle-row">
+        <button class="logo-tog sel" id="ltog-delivery" onclick="setLogoMode('delivery')">Delivery</button>
+        <button class="logo-tog"     id="ltog-catering" onclick="setLogoMode('catering')">Events | Catering</button>
+      </div>
+      <div id="logo-zone">
+        <input type="file" id="logo-input" accept="image/*">
+        <img id="logo-thumb" alt="Logo preview">
+        <div id="logo-hint">
+          Click or drag to replace logo<br>
+          <span id="logo-hint-sub">Delivery version · pre-loaded</span>
+        </div>
+        <button id="logo-rm" onclick="removeLogo(event)">Restore default</button>
       </div>
     </div>
 
@@ -523,11 +521,11 @@ GF | DF</code>
 <div id="print-area"></div>
 
 <!-- ═══════════════════════ JS ═══════════════════════════════ -->
-<script src="seo-upload.js?v=2"></script>
+<script src="seo-upload.js?v=3"></script>
 <script>
 /* ── State ────────────────────────────────────────────────── */
 let cards = [
-  { id: 1, name: 'Seasonal Bruschetta',
+  { id: 1, sample: true, name: 'Seasonal Bruschetta',
     description: 'Spring/Summer: Local Tomatoes, Basil,\nRed Onion, Fresh Garlic,\nFresh Mozzarella, Housemade Crostini',
     allergens: 'VEG' }
 ];
@@ -686,6 +684,7 @@ function importBulk() {
   const replace = document.getElementById('bulk-replace').checked;
   if (replace) {
     cards = parsed;
+    pool = []; seoPanel.clear();
   } else {
     cards = cards.concat(parsed);
   }
@@ -729,11 +728,11 @@ document.addEventListener('keydown', e => {
 
 function setField(field, val) {
   const c = cards.find(c => c.id === sel);
-  if (c) { c[field] = val; renderCardList(); renderPreview(); }
+  if (c) { c[field] = val; c.sample = false; if (field === 'name' && c.src) seoPanel.rename(c.src, val); renderCardList(); renderPreview(); }
 }
 
 /* ── Render ───────────────────────────────────────────────── */
-let seoPanel = null;
+let seoPanel = null, pool = []; // pool: every card made from an SEO dish, so a count set to 0 and back keeps its edits
 function render() { renderCardList(); renderForm(); renderPreview(); updateSheetCount(); renderNav(); }
 
 function renderNav() {
@@ -747,7 +746,9 @@ function renderNav() {
 function renderCardList() {
   const list = document.getElementById('card-list');
   list.innerHTML = '';
-  cards.forEach((c, i) => {
+  const hand = cards.filter(c => !c.src);
+  document.getElementById('hand-title').style.display = hand.length && hand.length < cards.length ? '' : 'none';
+  hand.forEach((c, i) => {
     const d = document.createElement('div');
     d.className = 'cl-item' + (c.id === sel ? ' sel' : '');
     d.onclick = () => selectCard(c.id);
@@ -930,14 +931,20 @@ render();
 
 seoPanel = SEO_UPLOAD.mount(document.getElementById('seo-panel'), {
   onPick(item) { const c = cards.find(c => c.src === item); if (c) selectCard(c.id); },
-  noun: 'card', title: 'Tent Cards',
+  noun: 'card', title: 'Tent Cards', live: true,
   onItems(items, events) {
-    // a dish that already has a card keeps it, so wording edited by hand survives a count change
-    const have = cards.filter(c => c.src);
-    const keep = i => { const k = have.findIndex(c => c.src === i); return k < 0 ? null : have.splice(k, 1)[0]; };
-    const was = sel;
-    cards = items.map(i => keep(i) || ({ id: nxtId++, src: i, name: i.name, description: i.desc,
-      allergens: [i.tags, i.contains ? 'Contains: ' + i.contains : ''].filter(Boolean).join('  |  ') }));
+    const live = new Set(events.flatMap(e => e.items));
+    pool = pool.filter(c => live.has(c.src));
+    const free = pool.slice(), was = sel;
+    const fromSEO = items.map(i => {
+      const k = free.findIndex(c => c.src === i);
+      if (k >= 0) return free.splice(k, 1)[0];
+      const c = { id: nxtId++, src: i, name: i.shown || i.name, description: i.desc,
+        allergens: [i.tags, i.contains ? 'Contains: ' + i.contains : ''].filter(Boolean).join('  |  ') };
+      pool.push(c);
+      return c;
+    });
+    cards = fromSEO.concat(cards.filter(c => !c.src && !c.sample)); // cards added by hand stay, after the SEO's
     if (!cards.length) cards = [{ id: nxtId++, name: '', description: '', allergens: '' }];
     sel = (cards.find(c => c.id === was) || cards[0]).id;
     // full service events get the Events | Catering logo, drop-offs and pickups the Delivery one
