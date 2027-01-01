@@ -776,6 +776,9 @@
     }
     if (!items.length) throw new Error("No dishes were found on this SEO.");
     const kind = [m.event_type, m.event_info].join(" ");
+    // short label printed small on each card so it can be matched to its event: "Meshel Platter Delivery · 12/30"
+    const label = [clean(m.party || m.client).slice(0, 48), m.iso ? +m.iso.slice(5, 7) + "/" + +m.iso.slice(8, 10) : ""].filter(Boolean).join(" \u00b7 ");
+    for (const i of items) i.ev = label;
     return { file: file.name, seo: m.event_no, party: clean(m.party || m.client), client: m.client, date: m.date, iso: m.iso || "", market: m.market, delivery: /deliver|pick.?up|wholesale|drop.?off/i.test(kind), items, notes, alerts };
   }
 
@@ -817,12 +820,13 @@
     const msg = el("div", "su-msg"); msg.setAttribute("role", "status");
     const list = el("div");
     box.append(drop, msg, list); host.appendChild(box);
-    let evs = [];
+    let evs = [], lastOut = [];
     const plural = (n) => n + " " + opt.noun + (n === 1 ? "" : "s");
     const total = () => evs.reduce((a, e) => a + e.items.reduce((b, i) => b + i.count, 0), 0);
     const send = () => {
       const out = [];
       for (const e of evs) for (const i of e.items) for (let k = 0; k < (opt.counts ? i.count : Math.min(1, i.count)); k++) out.push(i);
+      lastOut = out;
       opt.onItems(out, evs);
     };
     let rowOf = new Map();
@@ -842,7 +846,7 @@
           if (i.section !== sec) { sec = i.section; if (sec && sec !== "Menu") d.appendChild(el("div", "su-sec", sec)); }
           const r = el("div", "su-r" + (i.count ? "" : " off")), nm = el("div", "su-n", opt.onPick ? "" : i.name + " ");
           // onPick: clicking the dish shows its card in the tool's preview
-          if (opt.onPick) { const b = el("button", "su-p", i.shown || i.name); b.type = "button"; b.onclick = () => { if (go && !go.hidden) go.click(); opt.onPick(i); }; nm.append(b, " "); }
+          if (opt.onPick) { const b = el("button", "su-p", i.shown || i.name); b.type = "button"; b.onclick = () => { if (go && !go.hidden) go.click(); opt.onPick(i, lastOut.indexOf(i)); }; nm.append(b, " "); }
           rowOf.set(i, r);
           if (i.qty) nm.appendChild(el("span", "su-q", "(SEO qty " + i.qty + ")"));
           for (const c of i.checks) nm.appendChild(el("span", "su-w", "Check: " + c));
@@ -895,6 +899,6 @@
     return { add, mark, rename, clear, get events() { return evs; } };
   }
   // the pasted-list format every label tool already understands
-  const toText = (items) => items.map((i) => [i.name, i.desc, i.tags, i.contains ? "Contains: " + i.contains : ""].filter(Boolean).join("\n")).join("\n\n");
+  const toText = (items, o) => items.map((i) => [i.name, i.desc, i.tags, i.contains ? "Contains: " + i.contains : "", o && o.event && i.ev ? "Event: " + i.ev : ""].filter(Boolean).join("\n")).join("\n\n");
   root.SEO_UPLOAD = { mount, read, toText };
 })(window);

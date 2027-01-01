@@ -348,7 +348,17 @@ textarea.fi { min-height: 66px; line-height: 1.5; }
 }
 
 /* ── Card navigation ────────────────────────────────────────── */
-#pane { justify-content: safe center !important; gap: 10px !important; }
+#pane { flex-direction: row !important; flex-wrap: wrap; align-items: center; align-content: safe center; justify-content: safe center !important; gap: 24px 84px !important; }
+#pv-col { display: flex; flex-direction: column; align-items: center; gap: 10px; flex-shrink: 0; }
+#ed-col { width: 300px; flex-shrink: 0; }
+#ed-slab { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 18px; }
+#ed-slab textarea { min-height: 110px; }
+.opt { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 11.5px; color: #555; cursor: pointer; }
+/* event name, small, at the foot of the back face: the top edge of the flat card, upside down so it reads from behind once folded */
+.pc-back, .p-back { position: relative; }
+.pc-ev, .p-ev { position: absolute; left: 0; right: 0; transform: rotate(180deg); text-align: center; text-transform: uppercase; letter-spacing: .14em; color: #8a8a8a; white-space: nowrap; overflow: hidden; }
+.pc-ev { top: 10px; font-size: 6.5px; }
+.p-ev { top: .1in; font-size: 6pt; }
 #pc-wrap { flex-shrink: 0; }
 #hand-title { margin: 12px 0 4px; font-size: 11px; font-weight: 700; color: #5b5b57; }
 #pane-nav { display:flex; align-items:center; gap:14px; font-size:14px; flex-shrink:0; }
@@ -382,31 +392,7 @@ textarea.fi { min-height: 66px; line-height: 1.5; }
         <button onclick="addCard()">+ Add Card</button>
         <button onclick="openBulk()">&#8801; Bulk Import</button>
       </div>
-    </div>
-
-    <!-- Edit form -->
-    <div class="slab">
-      <div class="slab-title">Edit Selected Card</div>
-      <div id="form-empty">Select a card to edit</div>
-      <div id="form-fields" style="display:none;">
-        <div class="fg">
-          <label class="fl" for="f-name">Menu Item Name</label>
-          <input class="fi" type="text" id="f-name" placeholder="e.g. Seasonal Bruschetta"
-                 oninput="setField('name', this.value)">
-        </div>
-        <div class="fg">
-          <label class="fl" for="f-desc">Description</label>
-          <textarea class="fi" id="f-desc" placeholder="1–3 lines&#10;Press Enter for line breaks"
-                    oninput="setField('description', this.value)"></textarea>
-          <div class="fhint">Enter = new line on the card</div>
-        </div>
-        <div class="fg">
-          <label class="fl" for="f-alg">Allergen / Dietary Codes</label>
-          <input class="fi" type="text" id="f-alg" placeholder="VEG  or  GF | DF | NF"
-                 oninput="setField('allergens', this.value)">
-          <div class="fhint">GF · VEG · V · DF · NF · Contains Nuts · etc.</div>
-        </div>
-      </div>
+      <label class="opt"><input type="checkbox" id="show-event" checked onchange="renderPreview()"> Event name small on the back</label>
     </div>
 
     <!-- Logo upload + toggle -->
@@ -431,6 +417,7 @@ textarea.fi { min-height: 66px; line-height: 1.5; }
 
   <!-- ── Preview pane ──────────────────────────────────────── -->
   <div id="pane">
+   <div id="pv-col">
     <div id="pane-nav">
       <button type="button" id="nav-prev" onclick="stepCard(-1)" aria-label="Previous card">&#8249;</button>
       <span id="nav-pos" aria-live="polite"></span>
@@ -476,6 +463,34 @@ textarea.fi { min-height: 66px; line-height: 1.5; }
       <div class="dim right">4 in</div>
       <div class="dim bot">6 in</div>
     </div>
+   </div>
+   <div id="ed-col">
+    <!-- Edit form -->
+    <div class="slab" id="ed-slab">
+      <div class="slab-title">Edit Selected Card</div>
+      <div id="form-empty">Select a card to edit</div>
+      <div id="form-fields" style="display:none;">
+        <div class="fg">
+          <label class="fl" for="f-name">Menu Item Name</label>
+          <input class="fi" type="text" id="f-name" placeholder="e.g. Seasonal Bruschetta"
+                 oninput="setField('name', this.value)">
+        </div>
+        <div class="fg">
+          <label class="fl" for="f-desc">Description</label>
+          <textarea class="fi" id="f-desc" placeholder="1–3 lines&#10;Press Enter for line breaks"
+                    oninput="setField('description', this.value)"></textarea>
+          <div class="fhint">Enter = new line on the card</div>
+        </div>
+        <div class="fg">
+          <label class="fl" for="f-alg">Allergen / Dietary Codes</label>
+          <input class="fi" type="text" id="f-alg" placeholder="VEG  or  GF | DF | NF"
+                 oninput="setField('allergens', this.value)">
+          <div class="fhint">GF · VEG · V · DF · NF · Contains Nuts · etc.</div>
+        </div>
+      </div>
+    </div>
+
+   </div>
   </div>
 
 </div><!-- #shell -->
@@ -521,7 +536,7 @@ GF | DF</code>
 <div id="print-area"></div>
 
 <!-- ═══════════════════════ JS ═══════════════════════════════ -->
-<script src="seo-upload.js?v=3"></script>
+<script src="seo-upload.js?v=4"></script>
 <script>
 /* ── State ────────────────────────────────────────────────── */
 let cards = [
@@ -779,6 +794,12 @@ function renderForm() {
   document.getElementById('f-alg').value  = c.allergens;
 }
 
+// the event a card came from, for the small line on the back
+function evTag(c, cls) {
+  const t = c && c.src && c.src.ev;
+  return t && document.getElementById('show-event').checked ? `<div class="${cls}">${esc(t)}</div>` : '';
+}
+
 function renderPreview() {
   const c   = cards.find(c => c.id === sel);
   const cur = getCurrentLogo();
@@ -787,6 +808,7 @@ function renderPreview() {
   document.getElementById('pc-back').innerHTML = cur
     ? `<img src="${cur}" alt="Logo" style="max-height:46px;max-width:200px;object-fit:contain;opacity:.45;">`
     : logoFallback('pc-back-text');
+  document.getElementById('pc-back').insertAdjacentHTML('beforeend', evTag(c, 'pc-ev'));
 
   // front-panel logo
   document.getElementById('pc-logo').innerHTML = cur
@@ -905,7 +927,7 @@ function doPrint() {
 
     area.innerHTML += `
 <div class="pcard">
-  <div class="p-back"><div class="p-back-logo">${backLogo}</div></div>
+  <div class="p-back"><div class="p-back-logo">${backLogo}</div>${evTag(c, 'p-ev')}</div>
   <div class="p-fold"></div>
   <div class="p-front">
     <div class="p-rule"></div>
