@@ -66,6 +66,18 @@ input[type=text],input[type=number],input[type=date],select{width:100%;padding:6
 .printhead{display:none}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;color:var(--soft);margin:8px 2px 0}
 .legend i{display:inline-block;width:14px;height:10px;border:1.5px solid;margin-right:4px;vertical-align:-1px}
+#stations{margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.stn{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fff}
+.stn.on{border-color:#202020;background:#f3f3f1}
+.stn .nm{border:0;background:none;text-align:left;font:inherit;font-size:.84rem;color:inherit;cursor:pointer;padding:2px 0}
+.stn.on .nm{font-weight:700}.stn .nm span{display:block;font-size:.72rem;color:var(--soft);font-weight:400}
+.stn input{width:17px;height:17px;accent-color:#202020}
+.pull{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:.84rem}
+.pull h3{margin:0 0 6px;font-size:.92rem;font-family:var(--serif);font-weight:500}
+.pull ul{margin:0 0 6px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px}.pull li b{margin-right:3px}
+.allergy{background:#9b1c1c;color:#fff;font-weight:700;border-radius:8px;padding:7px 11px;margin-bottom:10px;font-size:.84rem}
+.allergy:empty{display:none}
+#printall{display:none}
 @media (max-width:900px){.wrap{grid-template-columns:1fr;padding:10px}.planbox svg{min-width:1000px}}
 @media print{
   @page{size:landscape;margin:0.35in}
@@ -79,23 +91,34 @@ input[type=text],input[type=number],input[type=date],select{width:100%;padding:6
   .planbox svg{min-width:0;width:100%;max-height:5.2in}
   .notes{border:0;padding:2px 0;margin-top:2px;font-size:8.5px;column-count:2;column-gap:18px}
   .notes h3{font-size:9.5px;margin:2px 0}
+  .whybox{display:none}
+  .pull{border:1px solid #bbb;padding:5px 9px;margin-top:4px;font-size:10px;break-inside:avoid}.pull h3{font-size:10.5px;margin:0 0 3px}.pull ul{gap:2px 16px;margin:0 0 2px}
+  .allergy{padding:4px 8px;margin-bottom:4px;font-size:10.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.multi .wrap{display:none}
+  body.multi #printall{display:block}
+  #printall .pg{break-after:page}#printall .pg:last-child{break-after:auto}
 }
 </style>
 </head>
 <body>
 <header>
   <h1>Buffet Line Planogram</h1>
-  <p>To-scale, top-down plan of a delivery buffet line. 1 grid square = 6". House rules apply automatically; the "Why" notes explain each choice.</p>
+  <p>To-scale, top-down plan of each buffet line on an SEO. 1 grid square = 6". House rules apply automatically; the "Why" notes explain each choice.</p>
 </header>
 <div class="wrap">
 <aside class="panel" id="panel">
-  <h2>Load from a BEO</h2>
+  <h2>Load from an SEO</h2>
   <div class="drop" id="drop">
     <input type="file" id="beoFile" accept="application/pdf" style="display:none">
-    <div><b>Drop the Caterease Special Event Order PDF here</b> or <button class="btn sm" onclick="document.getElementById('beoFile').click()">choose file</button></div>
-    <div class="hint">Fills in the event, guest count, line style from the notes, every menu item with its count, and a pie/dessert station if there is one. Check the types it guessed before you print.</div>
+    <div><b>Drop the Production SEO here</b> or <button class="btn sm" onclick="document.getElementById('beoFile').click()">choose file</button></div>
+    <div class="hint">Each station on the SEO gets its own line, with hot and cold, pans, utensils and a pull list worked out. Check anything in red before you print.</div>
   </div>
   <div id="beoMsg" class="beomsg" style="display:none"></div>
+  <div id="stBox" style="display:none">
+    <h2>Stations on this SEO</h2>
+    <div class="hint">Click one to see and edit it. Ticked stations print, one per page.</div>
+    <div id="stations"></div>
+  </div>
 
   <h2>Event</h2>
   <label class="f">Event name</label><input type="text" id="evName" placeholder="e.g. Gerdau Thanksgiving">
@@ -110,7 +133,7 @@ input[type=text],input[type=number],input[type=date],select{width:100%;padding:6
   <div class="seg" id="lstyle"><button data-v="auto" class="on">Auto</button><button data-v="single">Single sided</button><button data-v="double">Double sided</button></div>
   <div class="hint" id="lstyleHint"></div>
   <label class="f">Chafer type</label>
-  <div class="seg" id="chafer"><button data-v="wire" class="on">Wire rack (rectangular)</button><button data-v="round">Reusable round 7 qt</button></div>
+  <div class="seg" id="chafer"><button data-v="wire" class="on">Wire rack (rectangular)</button><button data-v="round">Reusable round 7 qt</button><button data-v="none">No chafers (pans only)</button></div>
   <div id="roundBox" style="display:none"><label class="f">Round 7 qt chafer diameter (in, estimate)</label><input type="number" id="roundDia" value="18" min="10" max="30" step="0.5"></div>
   <label class="chk" style="margin-top:8px"><input type="checkbox" id="spaceSaver"> Space saver: turn rectangular chafers sideways where depth allows and pack the line tight</label>
 
@@ -147,8 +170,9 @@ input[type=text],input[type=number],input[type=date],select{width:100%;padding:6
 
 <main class="out">
   <div class="printhead" id="printhead"></div>
+  <div class="allergy" id="allergy"></div>
   <div class="summary" id="summary"></div>
-  <div class="btnrow noprint" style="margin:0 0 10px"><button class="btn pri" onclick="window.print()">Print / Save PDF</button></div>
+  <div class="btnrow noprint" style="margin:0 0 10px"><button class="btn pri" id="printBtn" onclick="printAll()">Print / Save PDF</button></div>
   <div class="planbox" id="planbox"></div>
   <div class="legend noprint">
     <span><i style="border-color:var(--hot)"></i>Hot (sterno), dashed = pan</span>
@@ -156,9 +180,13 @@ input[type=text],input[type=number],input[type=date],select{width:100%;padding:6
     <span><i style="border-color:var(--ware)"></i>Service ware</span>
     <span><i style="border-color:#8a7a2a;background:var(--tent)"></i>Tent label</span>
   </div>
+  <div class="pull" id="pull"></div>
   <div class="notes" id="notes"></div>
 </main>
 </div>
+<div id="printall"></div>
+<script src="seo-upload.js?v=5"></script>
+<script src="dish-library.js?v=1"></script>
 
 <script>
 /* ===================== constants (inches) ===================== */
@@ -174,10 +202,12 @@ const TYPES=[['hot','Hot'],['cold','Cold'],['sauce','Sauce / dressing'],['gravy'
 const isWare=t=>t==='plates'||t==='flatware'||t==='menu';
 const PROTEIN=/\b(turkey|ham|chicken|beef|salmon|short ?ribs?|pork|steak|meatloaf|shrimp|fish|brisket|tenderloin|lamb|duck|grouper|mahi|cod|sausage|meatballs?|carved|prime rib)\b/i;
 
+const FINGER=/\b(franks?|bacon|wellington|strudel|satay|skewers?|kabobs?|kofta|flatbread|pizza|frittatas?|quiche|toasts?|crostinis?|corstini|gougeres|rangoon|sandwich(es)?|sliders?|arancini|twice baked|broccolini|asparagus)\b/i;
+
 /* ===================== state ===================== */
 let uid=1;
 const S={
-  name:'',date:'',guests:50,tlen:96,tdepth:30,lstyle:'auto',chafer:'wire',roundDia:18,
+  name:'',date:'',station:'',seo:'',alert:'',print:true,why:'',guests:50,tlen:96,tdepth:30,lstyle:'auto',chafer:'wire',roundDia:18,
   optMenu:false,optLabels:true,spaceSaver:false,
   items:[],
   ds:{on:false,sides:'double',pies:[],boxes:0,plates:true,whip:true,cups:true}
@@ -196,20 +226,21 @@ function autoUtensil(it){
     if(/green beans?|haricot/.test(n)) return 'tongs12';
     if(/medley|vegetable|veggie|\bveg\b/.test(n)) return 'slotted';
     if(/mash|whipped|pur[eé]e|yam|sweet potato|dressing|stuffing|rice|risotto(?! cake)|mac|polenta|grits|couscous/.test(n)) return 'spoon';
-    if(PROTEIN.test(n)||/cake|cutlet|patty/.test(n)) return 'tongs12';
+    if(PROTEIN.test(n)||FINGER.test(n)||/cake|cutlet|patty/.test(n)) return 'tongs12';
     return 'spoon';
   }
   // cold
+  if(/\bdips?\b|hummus|guacamole|salsa/.test(n)) return 'sladle';
   return 'tongs9'; // salad, bread, platters
 }
 function utensilWhy(it,u){
   const n=(it.name||'').toLowerCase();
   if(it.ut&&it.ut!=='auto') return 'utensil set manually';
   if(u==='ladle2') return 'gravy always gets a 2 oz ladle';
-  if(u==='sladle') return 'sauce/dressing bowl gets a small ladle or spoon';
+  if(u==='sladle') return it.type==='sauce'?'sauce/dressing bowl gets a small ladle or spoon':'dips get a small spoon';
   if(u==='knife') return 'butter gets a butter knife';
   if(u==='server') return 'one pie server per pie';
-  if(u==='tongs12') return /green beans?/.test(n)?'green beans get 12" tongs':'proteins get 12" tongs';
+  if(u==='tongs12') return /green beans?/.test(n)?'green beans get 12" tongs':PROTEIN.test(n)?'proteins get 12" tongs':'hot pieces picked up whole get 12" tongs';
   if(u==='slotted') return 'vegetable medley gets a slotted spoon';
   if(u==='spoon') return 'mashed foods, yams, dressing and rice get a solid spoon';
   if(u==='tongs9') return 'salad, bread and platters get 9" tongs';
@@ -233,7 +264,7 @@ function resolve(){
   if(!S.optMenu) list=list.filter(i=>i.type!=='menu');
   const round=S.chafer==='round', rd=+S.roundDia||18;
   for(const it of list){
-    const ov=parseSize(it.size); const c=cnt(it); const n=it.name||'(unnamed)';
+    const ov=parseSize(it.size); const own=cnt(it); const c=own!==null?own:(it.type==='hot'&&+S.guests?+S.guests:null); const n=it.name||'(unnamed)';
     let v={src:it,name:n,type:it.type,count:c,shape:'rect',L:0,D:0,pan:null,front:false,kind:'cold',reason:''};
     if(it.type==='hot'){
       v.kind='hot';
@@ -241,7 +272,8 @@ function resolve(){
       else{
         const full = c===null ? true : c>25;
         const s=full?SZ.fullRack:SZ.halfRack; v.L=s[0]; v.D=s[1]; v.pan=full?'full':'half';
-        v.reason = c===null ? `no count given, assumed full pan (${s[0]}" x ${s[1]}" wire rack)` :
+        v.reason = S.chafer==='none' ? `${c===null?'no count, assumed':c+' portions →'} ${full?'full':'half'} pan, no chafer (${s[0]}" x ${s[1]}" space kept)` :
+          own===null&&c!==null ? `no count on the SEO, sized for ${c} guests: ${full?'full':'half'} pan (${s[0]}" x ${s[1]}" wire rack)` : c===null ? `no count given, assumed full pan (${s[0]}" x ${s[1]}" wire rack)` :
           `${c} portions ${full?'> 25 → full pan':'≤ 25 → half pan'} (${s[0]}" x ${s[1]}" wire rack), from the total count, not per side`;
       }
     } else if(it.type==='gravy'){
@@ -470,6 +502,8 @@ function draw(){
     const tooDeep=C.vs.filter(v=>!v.front && SINGLE_BACK+v.D>TD);
     if(tooDeep.length) warns.push(`Too deep for a ${TD}" table with the 6" front lane: ${tooDeep.map(v=>`${v.name} (${v.D}")`).join(', ')}.`);
   }
+  const lastT=L.pl.filter(p=>p.x>=(n-1)*TL);
+  if(n>1 && lastT.length && lastT.every(p=>isWare(p.v.type))) notes.push(`The last table holds only ${lastT.map(p=>p.v.name.toLowerCase()).join(' and ')}. Set that somewhere else and this line fits on ${n-1} ${n-1===1?'table':'tables'}.`);
   if(L.oversize.length) warns.push(`Longer than one table (minus 3" margins), so they can't avoid a seam: ${L.oversize.map(p=>p.v.name).join(', ')}.`);
   const est=['Butter, flatware box, bowl, cup and menu-sign sizes are standard estimates.'];
   if(S.chafer==='round') est.unshift(`Round 7 qt chafer = about ${S.roundDia}" diameter (estimate, editable). The half/full pan rule sets wire rack size only.`);
@@ -483,12 +517,14 @@ function draw(){
     (warns.length?`<h3>Warnings</h3><ul>${warns.map(w=>`<li class="warn">${esc(w)}</li>`).join('')}</ul>`:'')+
     `<h3>Notes</h3><ul>${notes.map(w=>`<li>${esc(w)}</li>`).join('')}<li>${esc(lineWhy)}</li><li>Items placed left to right with ≥ 2" gaps and 3" table-end margins, never across a table seam, then spread evenly within each table. Continuous length the line needs: ${fmt(L.run)}" (${fmt(L.run/12)} ft), laid out on ${n} × ${TL/12} ft tables = ${W/12} ft.</li></ul>`+
     `<h3>Estimates used</h3><ul>${est.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`+
-    `<h3>Why each item looks the way it does</h3><ul class="why">${whyRows}</ul>`;
+    `<div class="whybox"><h3>Why each item looks the way it does</h3><ul class="why">${whyRows}</ul></div>`;
+  document.getElementById('allergy').textContent=S.alert||'';
+  document.getElementById('pull').innerHTML=pullHTML([S],S.station?'Pull list: '+S.station:'Pull list')+(ticked().length>1?pullHTML(ticked(),`All ${ticked().length} printed stations`):'');
 
   /* -------- summary -------- */
   const st=(b,t)=>`<div class="stat"><b>${b}</b><span>${t}</span></div>`;
   let chaf='';
-  if(S.chafer==='wire') chaf=st(`${C.full} full + ${C.half} half`,'wire racks');
+  if(S.chafer!=='round') chaf=st(`${C.full} full + ${C.half} half`,S.chafer==='none'?'pans, no chafers':'wire racks');
   else chaf=st(`${C.roundC}`,'round 7 qt chafers');
   const dTables=dsRes?1:0;
   document.getElementById('summary').innerHTML=
@@ -498,7 +534,7 @@ function draw(){
     st(ds?'Double':'Single','sided'+(S.lstyle==='auto'?' (auto)':''))+
     chaf+
     st(`${fmt(lane)}"`,'front lane');
-  document.getElementById('printhead').innerHTML=`<b>${esc(S.name||'Buffet line')}</b><span>${esc(fmtDate(S.date))}${S.date?' · ':''}${S.guests} guests · ${ds?'double':'single'} sided · ${TL/12} ft x ${TD}" tables · ${S.chafer==='wire'?'wire rack chafers':'round 7 qt chafers'} · scale: 1 grid square = 6"</span>`;
+  document.getElementById('printhead').innerHTML=`<b>${esc(S.name||'Buffet line')}${S.station?' · '+esc(S.station):''}</b><span>${S.seo?esc(S.seo)+' · ':''}${esc(fmtDate(S.date))}${S.date?' · ':''}${S.guests} guests · ${ds?'double':'single'} sided · ${TL/12} ft x ${TD}" tables · ${S.chafer==='wire'?'wire rack chafers':S.chafer==='none'?'no chafers':'round 7 qt chafers'} · scale: 1 grid square = 6"</span>`;
 }
 const fmt=x=>(Math.round(x*10)/10).toString();
 function fmtDate(d){ if(!d) return ''; const [y,m,dd]=d.split('-'); return `${+m}/${+dd}/${y}`; }
@@ -508,7 +544,7 @@ function drawDessert(TL,TD,y0){
   const D=S.ds, ds=D.sides==='double', notes=[]; let s='';
   const edge=[];
   if(D.plates) edge.push({n:'Dessert plates',sz:SZ.dPlates,shape:'rect',kind:'ware',gap:3});
-  for(const p of D.pies){ const isPie=/pie/i.test(p.name)||p.pie; edge.push({n:p.name||'Pie',sz:p.size||SZ.pie,shape:'round',kind:'cold',server:isPie,gap:1}); }
+  for(const p of D.pies){ const isPie=/pie/i.test(p.name)||p.pie; edge.push({n:p.name||'Pie',sz:p.size||(p.platter&&!isPie?12:SZ.pie),shape:p.platter&&!isPie?'rect':'round',kind:'cold',server:isPie,gap:p.platter&&!isPie?2:1}); }
   if(D.whip) edge.push({n:'Whipped cream',sz:SZ.whip,shape:'round',kind:'cold',gap:2});
   if(D.cups){ edge.push({n:'Forks',sz:SZ.cup,shape:'round',kind:'ware',gap:1}); edge.push({n:'Spoons',sz:SZ.cup,shape:'round',kind:'ware',gap:1}); }
   s+=`<rect x="0" y="${y0}" width="${TL}" height="${TD}" fill="#f3f3f1" stroke="#222" stroke-width="0.35"/>`;
@@ -602,17 +638,18 @@ function rank(it){
   if(it.type==='hot') return PROTEIN.test(n)?4:3;
   return 5;
 }
-function autoOrder(){
+function autoOrder(quiet){
   // group sauces/gravy with the item before them
   const groups=[]; for(const it of S.items){ if((it.type==='sauce'||it.type==='gravy')&&groups.length) groups[groups.length-1].push(it); else groups.push([it]); }
   groups.forEach((g,i)=>g._i=i);
   groups.sort((a,b)=>rank(a[0])-rank(b[0])||a._i-b._i);
-  S.items=groups.flat(); renderItems(); update();
+  S.items=groups.flat(); if(!quiet){ renderItems(); update(); }
 }
+const autoOrderQuiet=()=>autoOrder(true);
 
 /* ===================== dessert UI ===================== */
 function renderPies(){
-  document.getElementById('pies').innerHTML=S.ds.pies.map((p,i)=>`<div class="pr"><input type="text" value="${esc(p.name)}" placeholder="e.g. Apple pie" oninput="S.ds.pies[${i}].name=this.value;update()"><button class="btn sm" onclick="S.ds.pies.splice(${i},1);renderPies();update()">×</button></div>`).join('')||'<div class="hint">No items yet.</div>';
+  document.getElementById('pies').innerHTML=S.ds.pies.map((p,i)=>`<div class="pr"><input type="text" value="${esc(p.name)}" placeholder="e.g. Apple pie" oninput="S.ds.pies[${i}].name=this.value;S.ds.pies[${i}].platter=!/pie/i.test(this.value);update()"><button class="btn sm" onclick="S.ds.pies.splice(${i},1);renderPies();update()">×</button></div>`).join('')||'<div class="hint">No items yet.</div>';
 }
 function addPie(){ S.ds.pies.push({name:'Pie'}); renderPies(); update(); }
 
@@ -644,137 +681,157 @@ function update(){
   const ds=isDouble();
   document.getElementById('lstyleHint').textContent = S.lstyle==='auto' ? `Auto: ${S.guests} guests → ${ds?'double':'single'} sided (over 50 is double).` : '';
   draw();
-  try{ localStorage.setItem('pns-planogram', JSON.stringify(S)); }catch(_){}
+  renderStations();
+  try{ localStorage.setItem('pns-planogram', JSON.stringify(PLANS.length?{plans:PLANS.map((p,i)=>i===ACT?snap():p),act:ACT,msg:document.getElementById('beoMsg').innerHTML}:S)); }catch(_){}
 }
 
 /* ===================== new blank plan ===================== */
 function newPlan(){
-  Object.assign(S,{name:'',date:'',guests:50,tlen:96,tdepth:30,lstyle:'auto',chafer:'wire',roundDia:18,optMenu:false,optLabels:true});
+  PLANS=[]; ACT=0; document.getElementById('beoMsg').style.display='none';
+  Object.assign(S,{name:'',date:'',station:'',seo:'',alert:'',print:true,why:'',spaceSaver:false,guests:50,tlen:96,tdepth:30,lstyle:'auto',chafer:'wire',roundDia:18,optMenu:false,optLabels:true});
   S.items=[mkItem({name:'Plates',type:'plates'}),mkItem({name:'',type:'hot'}),mkItem({name:'Flatware',type:'flatware'})];
   S.ds={on:false,sides:'double',pies:[],boxes:0,plates:true,whip:true,cups:true};
   syncInputs(); update();
 }
 
 
-/* ===================== BEO import ===================== */
-const HOTW=/\b(potato|potatoes|yam|yams|bean|beans|dressing|stuffing|rice|risotto|pasta|penne|fusilli|ravioli|mac\b|macaroni|polenta|grits|couscous|quinoa|turkey|ham\b|chicken|beef|salmon|rib|ribs|pork|steak|meatloaf|shrimp|fish|grouper|mahi|lamb|roast|roasted|braised|grilled|baked|whipped|mashed|smashed|soup|vegetable|vegetables|medley|broccoli|broccolini|brussels|carrots|squash|cannelloni|rollatini|lasagna|enchilada|taco|fajita|wings|sausage|meatball|meatballs|eggplant|cake)\b/i;
-const COLDW=/\b(salad|greens|slaw|bread|focaccia|rolls?|biscuits?|loaf|baguette|butter|crudit|fruit|cheese|charcuterie|dip|hummus|platter|chips|cookie|cookies|brownie|dessert|desserts|pie|pies|tart|cheesecake|cupcake|macaron|bar\b|bars|parfait|yogurt|bagel|pastries|pastry|croissant|muffin|sandwich|sandwiches|wrap|wraps|boxed)\b/i;
-const DESSW=/\b(pie|pies|tart|cheesecake|cookie|cookies|brownie|cupcake|dessert|torte|cobbler|macaron)\b/i;
-const DIET=/^(V|VEG|GF|DF|NF)(\s*,\s*(V|VEG|GF|DF|NF))*\s*!?$/i;
-const SKIP=/inclusions?|setup with|includes|disposable|serving equipment|chafing dish|tablecloth|napkins|serving utensils|^notes?:|additional services|delivery with setup|\$\d/i;
-
-function classifyBEO(name,desc){
-  const n=name.toLowerCase(), all=(name+' '+desc).toLowerCase();
-  if(DESSW.test(n)) return {type:'cold',dessert:true,sure:true};
-  if(/\bbutter\b/.test(n)) return {type:'cold',sure:true};
-  if(/bread dressing|country dressing|stuffing|cornbread dressing/.test(n)) return {type:'hot',sure:true};
-  if(/gravy|jus\b/.test(n) && !/\b(turkey|chicken|beef|pork|ham)\b/.test(n)) return {type:'gravy',sure:true};
-  if(/sauce|dressing|vinaigrette|aioli|remoulade/.test(n) && !/bread dressing|country dressing|cornbread/.test(n) && !HOTW.test(n.replace(/dressing/,''))) return {type:'sauce',sure:true};
-  const hot=HOTW.test(n), cold=COLDW.test(n);
-  if(hot&&!cold) return {type:'hot',sure:true};
-  if(cold&&!hot) return {type:'cold',sure:true};
-  if(hot&&cold){ // e.g. "Roasted Vegetable Salad" or "Grain salad": salad/platter wins cold but flag it
-    if(/salad|platter|slaw/.test(n)) return {type:'cold',sure:false};
-    return {type:'hot',sure:false};
+/* ===================== stations ===================== */
+// PLANS: one saved state per station on the SEO. S is the one on screen (index ACT).
+let PLANS=[], ACT=0;
+const snap=()=>JSON.parse(JSON.stringify(S));
+function keep(){ if(PLANS.length) PLANS[ACT]=snap(); }
+function load(i){ ACT=i; Object.keys(S).forEach(k=>delete S[k]); Object.assign(S,JSON.parse(JSON.stringify(PLANS[i]))); uid=Math.max(uid,...S.items.map(x=>x.id+1)); }
+function showStation(i){ keep(); load(i); syncInputs(); update(); }
+const ticked=()=>{ const p=PLANS.map((x,i)=>i===ACT?S:x).filter(x=>x.print); return p.length?p:[S]; };
+function tickStation(i,on){ keep(); PLANS[i].print=on; if(i===ACT) S.print=on; update(); }
+function joinUp(i){ // put a station's food on the same line as the one above it
+  keep(); const t=PLANS[i-1], f=PLANS[i];
+  t.items=t.items.concat(f.items.filter(x=>!isWare(x.type)));
+  if(f.ds.on){ t.ds.on=true; t.ds.pies=t.ds.pies.concat(f.ds.pies); t.ds.boxes=(+t.ds.boxes||0)+(+f.ds.boxes||0); }
+  t.station+=' + '+f.station; t.print=t.print||f.print; t.why='';
+  PLANS.splice(i,1); load(i-1); autoOrder(); syncInputs(); update();
+}
+function renderStations(){
+  const b=document.getElementById('stBox'); b.style.display=PLANS.length>1?'':'none';
+  const n=PLANS.length>1?ticked().length:1;
+  document.getElementById('printBtn').textContent=n>1?`Print / Save PDF (${n} stations)`:'Print / Save PDF';
+  if(PLANS.length<2) return;
+  document.getElementById('stations').innerHTML=PLANS.map((p0,i)=>{ const p=i===ACT?S:p0; const food=p.items.filter(x=>!isWare(x.type)).length+(p.ds.on?p.ds.pies.length:0);
+    return `<div class="stn${i===ACT?' on':''}"><input type="checkbox" ${p.print?'checked':''} aria-label="Print ${esc(p.station)}" onchange="tickStation(${i},this.checked)"><button class="nm" onclick="showStation(${i})">${esc(p.station)}<span>${food} ${food===1?'dish':'dishes'}${p.why?' · '+esc(p.why):''}</span></button>${i?`<button class="btn sm" onclick="joinUp(${i})" title="Put this food on the same line as the station above">Join above</button>`:''}</div>`; }).join('');
+}
+// what to pull for a set of stations, counted off the drawings
+function pullHTML(list,title){
+  list=list.map(p=>JSON.parse(JSON.stringify(p))); // copies: S is one of them and changes below
+  const live=snap(), t={}, add=(k,n)=>{ if(n) t[k]=(t[k]||0)+n; };
+  for(const p of list){
+    Object.assign(S,p);
+    const hasFood=S.items.some(x=>!isWare(x.type));
+    const C=compute();
+    if(hasFood){
+      add(`${C.TL/12} ft tables`,C.L.n);
+      const nc=S.chafer==='none';
+      add(nc?'full pans (no chafer)':'full wire racks + full pans',C.full); add(nc?'half pans (no chafer)':'half wire racks + half pans',C.half); add('round 7 qt chafers',C.roundC);
+      for(const v of C.vs){ if(v.type==='sauce') add('6" sauce bowls',C.sides); if(v.label) add('tent cards',C.sides); if(v.ut&&v.ut!=='none') add(UT[v.ut].n,C.sides); }
+    }
+    if(S.ds.on){ const s=S.ds.sides==='double'?2:1, pies=S.ds.pies.filter(x=>/pie/i.test(x.name)||x.pie).length; add(`${C.TL/12} ft tables`,1); add('pie server',pies*s); add('dessert platters',(S.ds.pies.length-pies)*s); if(S.ds.whip) add('whipped cream bowls',s); }
   }
-  return {type:'hot',sure:false};
+  Object.keys(S).forEach(k=>delete S[k]); Object.assign(S,live);
+  const plural=(k,n)=>n===1?k.replace(/^(.*?)(tables|pans|racks|chafers|bowls|cards|platters)\b/g,(m,a,w)=>a+w.slice(0,-1)).replace(/\+ (full|half) pans/,'+ $1 pan'):k.replace(/(spoon|ladle|server|knife)$/,m=>m==='knife'?'knives':m+'s').replace('small ladle/spoons','small ladles/spoons');
+  const li=Object.entries(t).map(([k,n])=>`<li><b>${n}</b> ${esc(plural(k,n))}</li>`).join('');
+  return li?`<h3>${esc(title)}</h3><ul>${li}</ul>`:'';
 }
-
-/* lines: [{x, text}] in reading order (x = left position, larger = further right) */
-function parseBEO(lines){
-  const r={name:'',date:'',guests:null,eventNo:'',notes:[],items:[],dessert:[],unsure:[],lineStyle:null,chafer:null,log:[]};
-  const txt=lines.map(l=>l.text);
-  const whole=txt.join('\n');
-  let m;
-  if((m=whole.match(/Party Name:\s*(.+?)(?=\s{2,}|\s+(?:Event Type|Client|Guests):|$)/m))) r.name=m[1].trim();
-  if((m=whole.match(/Date:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/))) r.date=`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
-  if((m=whole.match(/Guests:\s*(\d+)/i))) r.guests=+m[1];
-  if((m=whole.match(/Event #:\s*(\S+)/i))) r.eventNo=m[1];
-  // notes block
-  const ni=txt.findIndex(t=>/^\s*Notes?:/i.test(t));
-  if(ni>=0){ for(let i=ni;i<txt.length;i++){ const t=txt[i].replace(/^\s*Notes?:\s*/i,'').trim(); if(/Puff'?n Stuff Catering, LLC|Page \d+ of/i.test(t)) break; if(t) r.notes.push(t); } }
-  const noteTxt=r.notes.join(' ').toLowerCase();
-  if(/double[- ]sided/.test(noteTxt)) r.lineStyle='double'; else if(/single[- ]sided|one[- ]sided/.test(noteTxt)) r.lineStyle='single';
-  if(/wire rack/.test(whole.toLowerCase())) r.chafer='wire'; else if(/round chafer|7 ?qt/.test(whole.toLowerCase())) r.chafer='round';
-  // menu block
-  const a=txt.findIndex(t=>/MENU\s*&\s*INCLUSIONS/i.test(t));
-  let b=txt.findIndex((t,i)=>i>a&&/ADDITIONAL SERVICES/i.test(t)); if(b<0) b=txt.length;
-  if(a<0){ r.log.push('Could not find the MENU & INCLUSIONS block.'); return r; }
-  let nameX=null; let section=''; let cur=null;
-  const push=()=>{ if(!cur) return; const c=classifyBEO(cur.name,cur.desc.join(' ')); const it={name:cur.name,count:cur.qty,desc:cur.desc.join(' · '),type:c.type,section,sure:c.sure};
-    const sec=section.toLowerCase();
-    if(c.dessert || /pie|dessert|sweet/.test(sec)) r.dessert.push(it); else { r.items.push(it); if(!c.sure) r.unsure.push(it.name);
-      // gravy mentioned in the description of a protein → separate gravy item right after
-      const d=cur.desc.join(' ').toLowerCase(); if(c.type==='hot' && /\bgravy\b/.test(d)){ const g=cur.desc.find(x=>/gravy/i.test(x))||'Gravy'; r.items.push({name:g.replace(/[,.]$/,''),count:'',desc:'',type:'gravy',section,sure:true,auto:true}); } }
-    cur=null; };
-  for(let i=a+1;i<b;i++){
-    const L=lines[i]; const t=L.text.trim(); if(!t) continue;
-    if(/Puff'?n Stuff Catering, LLC|Page \d+ of|SPECIAL EVENT ORDER|Last Revised|^O\d{5,}$/i.test(t)) continue;
-    const q=t.match(/^\((\d+)\)\s+(.+)$/);
-    if(q){ push(); if(SKIP.test(q[2])){ cur=null; continue; } cur={qty:+q[1],name:q[2].trim(),desc:[]}; if(nameX===null) nameX=(L.nameX!=null?L.nameX:L.x); continue; }
-    // header: no qty, sits well right of the name column (centered), or all words capitalized and short, and no item is open
-    // section headers ("Thanksgiving Buffet", "Pie Station") are centered, so they sit well right of the item-name column
-    const isHeader = ((nameX!==null && L.x>nameX+40) || (nameX===null && cur===null && !SKIP.test(t))) && !DIET.test(t);
-    if(isHeader){ push(); section=t; continue; }
-    if(!cur) continue;
-    if(DIET.test(t)) { cur.diet=t.replace('!',''); continue; }
-    if(SKIP.test(t)) continue;
-    if(/!$/.test(t)) { r.notes.push(`${cur.name}: ${t}`); continue; } // kitchen notes like "Cheese on side!"
-    cur.desc.push(t);
-  }
-  push();
-  return r;
+function printAll(){
+  const box=document.getElementById('printall'); box.innerHTML='';
+  const idx=PLANS.map((p,i)=>i).filter(i=>(i===ACT?S:PLANS[i]).print);
+  if(PLANS.length<2||idx.length<1){ document.body.classList.remove('multi'); window.print(); return; }
+  keep(); const back=ACT, n=idx.length;
+  idx.forEach((i,k)=>{ load(i); draw();
+    const pg=document.createElement('div'); pg.className='pg';
+    for(const id of ['printhead','allergy','summary','planbox','pull','notes']){ const c=document.getElementById(id).cloneNode(true); c.removeAttribute('id'); if(id==='pull'){ c.innerHTML=pullHTML([S],'Pull list: '+S.station)+(k===n-1&&n>1?pullHTML(ticked(),`All ${n} printed stations`):''); } pg.appendChild(c); }
+    box.appendChild(pg); });
+  load(back); syncInputs(); update();
+  document.body.classList.add('multi'); window.print();
 }
+addEventListener('afterprint',()=>document.body.classList.remove('multi'));
 
-function applyBEO(r){
-  const msgs=[];
-  if(r.name) S.name=r.name; if(r.date) S.date=r.date; if(r.guests) S.guests=r.guests;
-  if(r.lineStyle){ S.lstyle=r.lineStyle; msgs.push(`Line style: ${r.lineStyle} sided (from the BEO notes).`); } else { S.lstyle='auto'; msgs.push('No line-style note found; using auto (over 50 guests = double sided).'); }
-  if(r.chafer){ S.chafer=r.chafer; }
-  S.optMenu=false; S.optLabels=true;
-  const items=[mkItem({name:'Plates',type:'plates'})];
-  for(const it of r.items) items.push(mkItem({name:it.name,count:it.count,type:it.type}));
-  items.push(mkItem({name:'Flatware',type:'flatware'}));
-  S.items=items; autoOrder();
-  if(r.dessert.length){
-    const sides = isDouble()?2:1;
-    const total=r.dessert.reduce((a,x)=>a+(+x.count||0),0);
-    S.ds={on:true,sides:sides===2?'double':'single',pies:r.dessert.map(x=>({name:x.name})),boxes:Math.max(0,total-r.dessert.length*sides),plates:true,whip:true,cups:true};
-    msgs.push(`Dessert station: ${r.dessert.map(x=>`${x.count} ${x.name}`).join(', ')} → 1 of each out per side, ${S.ds.boxes} backup boxes down the center. Whipped cream and fork/spoon cups were added by default.`);
-  } else S.ds.on=false;
-  if(r.unsure.length) msgs.push(`<span class="err">Check hot vs cold on: ${r.unsure.map(esc).join(', ')}.</span>`);
-  if(!r.items.some(x=>/\bbutter\b/i.test(x.name))) msgs.push('No butter line on the BEO. Add one if it ships with the bread.');
-  if(r.items.some(x=>x.auto)) msgs.push('Gravy was listed under a protein, so it was added as its own half pan right after it.');
-  if(r.notes.length) msgs.push('BEO notes: '+r.notes.map(esc).join(' · '));
-  if(r.log.length) msgs.push('<span class="err">'+r.log.map(esc).join(' ')+'</span>');
-  const box=document.getElementById('beoMsg'); box.style.display='';
-  box.innerHTML=`<b>Loaded ${esc(r.name||'BEO')}${r.eventNo?' · '+esc(r.eventNo):''}</b> · ${r.items.length} line items${r.dessert.length?', '+r.dessert.length+' dessert items':''}.<ul>${msgs.map(m=>`<li>${m}</li>`).join('')}</ul>`;
-  syncInputs(); update();
+/* ===================== SEO import ===================== */
+// Reading is shared with the label tools (seo-upload.js). Hot or cold comes from the reheat library (dish-library.js).
+const BREAD=/\b(breads?|focaccia|foccacia|rolls?|biscuits?|baguette|croissants?|pita|naan|bagels?|muffins?)\b/i;
+const COLDW=/\b(sandwich(es)?|wraps?|sub|box|parfait|boar'?s head|hummus|water|cocktail|salad|greens|slaw|crudit\w*|fruit|charcuterie|antipast[io]|deviled|chips|guacamole)\b/i;
+const DESSW=/\b(pies?|tarts?|torte|cheesecakes?|cookies?|brownies?|cupcakes?|desserts?|cobbler|macarons?|mousse|cocoa shooter|chocolate shooter|cannoli|blondies?|lemon bars?)\b/i;
+function classify(name,desc){
+  const n=name.toLowerCase();
+  if(DESSW.test(n)&&!/sandwich box|pot pie/.test(n)) return {type:'cold',dessert:true,sure:true};
+  if(/bread dressing|country dressing|cornbread dressing|stuffing/.test(n)) return {type:'hot',sure:true};
+  if(/\bgravy\b|\bjus\b/.test(n)&&!PROTEIN.test(n)) return {type:'gravy',sure:true};
+  if(/\bbutter\b/.test(n)&&!PROTEIN.test(n)) return {type:'cold',sure:true};
+  if(/(sauce|dressing|vinaigrette|aioli|remoulade)\s*$/.test(n)) return {type:'sauce',sure:true};
+  if(/breakfast sandwich|grilled cheese/.test(n)) return {type:'hot',sure:true};
+  if(COLDW.test(n)||(BREAD.test(n)&&!/pudding|pizza|roti roll|egg rolls?|spring rolls?/.test(n))) return {type:'cold',sure:true};
+  if(/\bdips?\b/.test(n)) return {type:'cold',sure:false}; // dips can go out either way
+  if(/crostinis?|corstini/.test(n)) return {type:'cold',sure:true};
+  if(/\b(kofta|kabobs?|taco|nacho|gougeres|rangoon|pizza)\b/.test(n)) return {type:'hot',sure:true};
+  const d=DISHES.makeItem(name,'',desc||'');
+  const hot=d.section==='heat'||/^Heat the meat/.test(d.dir);
+  // a dish only matched by a general rule, or not at all, is worth a look
+  return {type:hot?'hot':'cold',sure:!!d.matched||(hot&&(PROTEIN.test(n)||/potato|ravioli|pasta|rice/.test(n)))};
 }
-
-function loadPdfJs(){
-  if(window.pdfjsLib) return Promise.resolve();
-  return new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; sc.onload=()=>{ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(); }; sc.onerror=()=>rej(new Error('Could not load the PDF reader (needs internet).')); document.head.appendChild(sc); });
+const NOLINE=[[/vendor|staff|crew/i,'crew meal'],[/passed/i,'passed, not a line'],[/plated|\bcourse\b/i,'plated, not a line'],[/family style/i,'family style, not a line'],[/\bbar\b.*set|open bar|beverage/i,'bar']];
+function buildPlans(e){
+  const all=(e.general||[]).join(' ').toLowerCase();
+  const style=/double[- ]sided/.test(all)?'double':/single[- ]sided|one[- ]sided/.test(all)?'single':'auto';
+  const unsure=[], plans=[]; let pendDess=[];
+  e.secs.forEach((s,sx)=>{
+    const its=e.items.filter(i=>i.sx===sx&&i.count);
+    if(!its.length) return;
+    const ctx=(s.notes.concat(s.inc).join(' ')+' '+s.title).toLowerCase();
+    const chilled=t=>/(cold|chilled)\b.*\b(re-?heat|heat|assembl)/.test(t), hot=t=>/chaf|send hot|sterno/.test(t);
+    const chafer=hot(ctx)?'wire':chilled(ctx)?'none':hot(all)?(/round|7 ?qt/.test(all)?'round':'wire'):chilled(all)?'none':'wire';
+    const no=(NOLINE.find(([re])=>re.test(s.title))||[])[1]||'';
+    const food=[], dess=[];
+    for(const it of its){
+      const c=classify(it.name,it.desc), o={name:it.name,count:it.qty==null?'':it.qty,type:c.type};
+      if(c.dessert||/dessert|sweet/i.test(s.title)){ dess.push(o); continue; }
+      food.push(o); if(!c.sure&&!no) unsure.push(it.name);
+      if(c.type==='hot'&&/\bgravy\b/i.test(it.desc)&&!its.some(x=>/gravy/i.test(x.name))) food.push({name:'Gravy',count:'',type:'gravy'});
+    }
+    const p={station:s.title==='Menu'?(s.pack&&s.pack!=='Menu'?s.pack:'Buffet'):s.title,why:no||(chafer==='none'&&food.some(x=>x.type==='hot')?'arrives chilled, no chafers':''),print:!no,chafer,lstyle:style,food,dess};
+    if(!food.length&&dess.length&&!no){ pendDess.push(p); return; }
+    plans.push(p);
+  });
+  // a dessert-only section becomes the dessert table of the first line, or its own station if there is no line
+  for(const d of pendDess){ const host=plans.find(p=>p.print); if(host) host.dess.push(...d.dess); else plans.push(d); }
+  return {plans,unsure,style};
+}
+function toState(p,e){
+  const g=e.guests||50, dbl=p.lstyle==='double'||(p.lstyle==='auto'&&g>50), sides=dbl?2:1;
+  const pies=p.dess.filter(x=>/\bpies?\b/i.test(x.name)), total=pies.reduce((a,x)=>a+(+x.count||0),0);
+  const items=p.food.length?[mkItem({name:'Plates',type:'plates'}),...p.food.map(x=>mkItem(x)),mkItem({name:'Flatware',type:'flatware'})]:[];
+  return {name:e.party,date:e.iso,seo:e.seo,station:p.station,alert:e.alerts.join(' '),print:p.print,why:p.why,guests:g,tlen:96,tdepth:30,lstyle:p.lstyle,chafer:p.chafer,roundDia:18,
+    optMenu:false,optLabels:true,spaceSaver:false,items,
+    ds:{on:p.dess.length>0,sides:dbl?'double':'single',pies:p.dess.map(x=>({name:x.name,platter:!/\bpies?\b/i.test(x.name)})),boxes:Math.max(0,total-pies.length*sides),plates:true,whip:pies.length>0,cups:true}};
 }
 async function readBEO(file){
   const box=document.getElementById('beoMsg'); box.style.display=''; box.textContent='Reading '+file.name+'…';
   try{
-    await loadPdfJs();
-    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
-    const lines=[];
-    for(let p=1;p<=pdf.numPages;p++){
-      const page=await pdf.getPage(p); const tc=await page.getTextContent();
-      const rows=[];
-      for(const it of tc.items){ if(!it.str.trim()) continue; const x=it.transform[4], y=it.transform[5];
-        let row=rows.find(r=>Math.abs(r.y-y)<3); if(!row){ row={y,parts:[]}; rows.push(row); } row.parts.push({x,str:it.str,w:it.width}); }
-      rows.sort((a,b)=>b.y-a.y);
-      for(const row of rows){ row.parts.sort((a,b)=>a.x-b.x); let text='',last=null; for(const pt of row.parts){ if(last!==null && pt.x-last>2) text+=' '; text+=pt.str; last=pt.x+pt.w; }
-        const m=text.match(/^\(\d+\)\s*/); let nameX=row.parts[0].x; if(m){ const p2=row.parts.find(pt=>!/^\(\d+\)\s*$/.test(pt.str)&&pt.x>row.parts[0].x); if(p2) nameX=p2.x; else nameX=row.parts[0].x+row.parts[0].w; }
-        lines.push({x:row.parts[0].x,nameX,text}); }
-    }
-    if(!lines.length) throw new Error('No text found in this PDF (it may be a scan).');
-    applyBEO(parseBEO(lines));
-  }catch(e){ box.innerHTML='<span class="err">'+esc(e.message||String(e))+'</span>'; }
+    const e=await SEO_UPLOAD.read(file);
+    const b=buildPlans(e);
+    if(!b.plans.length) throw new Error('No buffet food was found on this SEO.');
+    PLANS=b.plans.map(p=>toState(p,e));
+    // house order for each line
+    for(let i=0;i<PLANS.length;i++){ load(i); autoOrderQuiet(); PLANS[i]=snap(); }
+    const first=Math.max(0,PLANS.findIndex(p=>p.print)); load(first);
+    const m=[];
+    if(/wholesale|pick.?up/i.test(e.kind)) m.push('<span class="err">This is a pickup or wholesale order, so there may be no buffet to set.</span>');
+    if(b.unsure.length) m.push(`<span class="err">Check hot or cold on: ${[...new Set(b.unsure)].map(esc).join(', ')}.</span>`);
+    m.push(b.style==='auto'?'No single or double sided note, so over 50 guests is double.':`${b.style==='double'?'Double':'Single'} sided, from the SEO notes.`);
+    if(PLANS.some(p=>p.print&&p.chafer==='none')) m.push('The SEO says food arrives chilled to reheat, so pans are drawn with no chafers. Switch under Chafer type if racks are going.');
+    const off=PLANS.filter(p=>!p.print); if(off.length) m.push('Not printing: '+off.map(p=>`${esc(p.station)} (${esc(p.why)})`).join(', ')+'.');
+    const notes=e.general.concat(...e.secs.map(s=>s.notes)).filter(Boolean); if(notes.length) m.push('SEO notes: '+[...new Set(notes)].map(esc).join(' · '));
+    box.innerHTML=`<b>Loaded ${esc(e.party||'SEO')}${e.seo?' · '+esc(e.seo):''}</b><ul>${m.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+    document.title='Buffet Planogram - '+(e.party||e.seo||'');
+    syncInputs(); update();
+  }catch(err){ box.innerHTML='<span class="err">'+esc(err.message||String(err))+'</span>'; }
 }
 (function(){
   const drop=document.getElementById('drop'), inp=document.getElementById('beoFile');
@@ -787,7 +844,8 @@ async function readBEO(file){
 /* ===================== init ===================== */
 (function init(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem('pns-planogram')||'null'); }catch(_){}
-  if(saved && saved.items){ Object.assign(S,saved); S.ds=Object.assign({on:false,sides:'double',pies:[],boxes:0,plates:true,whip:true,cups:true},saved.ds||{}); S.items=(saved.items||[]).map(i=>{const o=Object.assign({},i); delete o.id; return mkItem(o);}); syncInputs(); update(); }
+  if(saved && saved.plans && saved.plans.length){ PLANS=saved.plans; load(Math.min(saved.act||0,PLANS.length-1)); const bm=document.getElementById('beoMsg'); if(saved.msg){ bm.innerHTML=saved.msg; bm.style.display=''; } syncInputs(); update(); }
+  else if(saved && saved.items){ Object.assign(S,saved); S.ds=Object.assign({on:false,sides:'double',pies:[],boxes:0,plates:true,whip:true,cups:true},saved.ds||{}); S.items=(saved.items||[]).map(i=>{const o=Object.assign({},i); delete o.id; return mkItem(o);}); syncInputs(); update(); }
   else newPlan();
 })();
 </script>

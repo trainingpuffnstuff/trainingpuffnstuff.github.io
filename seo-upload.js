@@ -765,21 +765,30 @@
     if (!raw.some((r) => /MENU & INCLUSIONS|SPECIAL EVENT ORDER/.test(r.text))) throw new Error("This doesn't look like a Caterease SEO. Use the Production SEO.");
     const { rows, alerts } = prep(raw);
     const P = root.SEO_PARSE.parse(rows), m = P.meta;
-    const items = [], notes = [];
-    for (const s of P.sections) {
+    const items = [], notes = [], secs = [];
+    P.sections.forEach((s, sx) => {
+      secs.push({ title: fixCaps(clean(s.header)), pack: fixCaps(clean(s.package)), notes: (s.notes || []).concat(s.setupNote || []), inc: (s.inclusions || []).map((x) => clean(x.label + " " + x.text)) });
       for (const n of s.notes || []) if (!/^\d{1,2}(:\d\d)?\s*([ap]m)?\b.{0,14}$/i.test(n)) notes.push(n);
       for (const it of s.items) {
         if (KITCHEN.test(it.name)) { notes.push(clean(it.name)); continue; }
         const x = toItem(it, fixCaps(clean(s.header)));
+        x.sx = sx;
         if (x.name) items.push(x);
       }
+    });
+    // the "Notes:" block under the menu, up to the page footer or the next heading
+    const general = [];
+    for (let i = raw.findIndex((r) => /^notes?\s*:/i.test(r.text)), a = i; a >= 0 && i < raw.length && i < a + 15; i++) {
+      const t = clean(raw[i].text).replace(/^notes?\s*:\s*/i, "");
+      if (/Stuff Catering, LLC|^Page \d+|^(ADDITIONAL SERVICES|SERVICE PERSONNEL|EQUIPMENT|INVESTMENT BREAKDOWN|PAYMENT TERMS)/i.test(t)) break;
+      if (t) general.push(t);
     }
     if (!items.length) throw new Error("No dishes were found on this SEO.");
     const kind = [m.event_type, m.event_info].join(" ");
     // short label printed small on each card so it can be matched to its event: "Meshel Platter Delivery · 12/30"
     const label = [clean(m.party || m.client).slice(0, 48), m.iso ? +m.iso.slice(5, 7) + "/" + +m.iso.slice(8, 10) : ""].filter(Boolean).join(" \u00b7 ");
     for (const i of items) i.ev = label;
-    return { file: file.name, seo: m.event_no, party: clean(m.party || m.client), client: m.client, date: m.date, iso: m.iso || "", market: m.market, delivery: /deliver|pick.?up|wholesale|drop.?off/i.test(kind), items, notes, alerts };
+    return { file: file.name, seo: m.event_no, party: clean(m.party || m.client), client: m.client, date: m.date, iso: m.iso || "", market: m.market, delivery: /deliver|pick.?up|wholesale|drop.?off/i.test(kind), items, notes, alerts, secs, general, kind, guests: +m.guests || null };
   }
 
   // ---------- the panel ----------
