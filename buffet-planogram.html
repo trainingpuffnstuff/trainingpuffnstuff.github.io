@@ -191,6 +191,7 @@ input[type=text],input[type=number],input[type=date],select{width:100%;padding:6
 <script>
 /* ===================== constants (inches) ===================== */
 const SZ={fullRack:[22,13],halfRack:[13,10.5],plates:[11,11],flatware:[12,10],butter:[6,6],menu:[9,4],tent:[3.5,1.5],pie:9.5,pieBox:10,dPlates:9,whip:8,cup:4,bowl:6,coldDefault:[12,12]};
+const STERNO={full:2,half:1}; // per wire rack (Rosie, Jan 2027)
 const GAP=2, END=3, SINGLE_BACK=6;
 const UT={ // length, display name, width (for single-sided perpendicular footprint)
   tongs12:{L:12,n:'12" tongs',w:1.4}, tongs9:{L:9,n:'9" tongs',w:1.3}, spoon:{L:13,n:'solid spoon',w:2.6},
@@ -731,12 +732,13 @@ function pullHTML(list,title){
       add(`${C.TL/12} ft tables`,C.L.n);
       const nc=S.chafer==='none';
       add(nc?'full pans (no chafer)':'full wire racks + full pans',C.full); add(nc?'half pans (no chafer)':'half wire racks + half pans',C.half); add('round 7 qt chafers',C.roundC);
+      if(S.chafer==='wire') add('sternos',C.full*STERNO.full+C.half*STERNO.half);
       for(const v of C.vs){ if(v.type==='sauce') add('6" sauce bowls',C.sides); if(v.label) add('tent cards',C.sides); if(v.ut&&v.ut!=='none') add(UT[v.ut].n,C.sides); }
     }
     if(S.ds.on){ const s=S.ds.sides==='double'?2:1, pies=S.ds.pies.filter(x=>/pie/i.test(x.name)||x.pie).length; add(`${C.TL/12} ft tables`,1); add('pie server',pies*s); add('dessert platters',(S.ds.pies.length-pies)*s); if(S.ds.whip) add('whipped cream bowls',s); }
   }
   Object.keys(S).forEach(k=>delete S[k]); Object.assign(S,live);
-  const plural=(k,n)=>n===1?k.replace(/^(.*?)(tables|pans|racks|chafers|bowls|cards|platters)\b/g,(m,a,w)=>a+w.slice(0,-1)).replace(/\+ (full|half) pans/,'+ $1 pan'):k.replace(/(spoon|ladle|server|knife)$/,m=>m==='knife'?'knives':m+'s').replace('small ladle/spoons','small ladles/spoons');
+  const plural=(k,n)=>n===1?k.replace(/^(.*?)(tables|pans|racks|chafers|bowls|cards|platters|sternos)\b/g,(m,a,w)=>a+w.slice(0,-1)).replace(/\+ (full|half) pans/,'+ $1 pan'):k.replace(/(spoon|ladle|server|knife)$/,m=>m==='knife'?'knives':m+'s').replace('small ladle/spoons','small ladles/spoons');
   const li=Object.entries(t).map(([k,n])=>`<li><b>${n}</b> ${esc(plural(k,n))}</li>`).join('');
   return li?`<h3>${esc(title)}</h3><ul>${li}</ul>`:'';
 }
