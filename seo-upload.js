@@ -795,6 +795,8 @@
 .su-sec{margin:10px 0 2px;font-size:11px;font-weight:700;color:#5b5b57}
 .su-r{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start;padding:5px 0;border-bottom:1px solid #ecece7}
 .su-r.off .su-n{opacity:.5}
+.su-p{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.su-p:hover{text-decoration:underline}
+.su-r.cur{background:#ecece7;box-shadow:-6px 0 0 #ecece7,6px 0 0 #ecece7}.su-r.cur .su-p{font-weight:700}.su.dk .su-r.cur{background:#3a3a3a;box-shadow:-6px 0 0 #3a3a3a,6px 0 0 #3a3a3a}
 .su-r input{width:50px;padding:5px;border:1px solid #a9a9a3;border-radius:4px;font:inherit;text-align:center;background:#fff;color:#202020}
 .su-q{color:#5b5b57;font-size:11px;white-space:nowrap}
 .su-w{color:#8a4b00;font-size:11.5px;display:block}.su-c{color:#5b5b57;font-size:11.5px;display:block}
@@ -823,8 +825,10 @@
       for (const e of evs) for (const i of e.items) for (let k = 0; k < (opt.counts ? i.count : Math.min(1, i.count)); k++) out.push(i);
       opt.onItems(out, evs);
     };
+    let rowOf = new Map();
+    const mark = (item) => { for (const [i, r] of rowOf) r.classList.toggle("cur", i === item); };
     function draw() {
-      list.textContent = "";
+      list.textContent = ""; rowOf = new Map();
       let go = null;
       const upd = () => { if (go) { go.textContent = "Update " + plural(total()); go.hidden = false; } };
       evs.forEach((e, n) => {
@@ -836,7 +840,10 @@
         let sec = null;
         for (const i of e.items) {
           if (i.section !== sec) { sec = i.section; if (sec && sec !== "Menu") d.appendChild(el("div", "su-sec", sec)); }
-          const r = el("div", "su-r" + (i.count ? "" : " off")), nm = el("div", "su-n", i.name + " ");
+          const r = el("div", "su-r" + (i.count ? "" : " off")), nm = el("div", "su-n", opt.onPick ? "" : i.name + " ");
+          // onPick: clicking the dish shows its card in the tool's preview
+          if (opt.onPick) { const b = el("button", "su-p", i.name); b.type = "button"; b.onclick = () => { if (go && !go.hidden) go.click(); opt.onPick(i); }; nm.append(b, " "); }
+          rowOf.set(i, r);
           if (i.qty) nm.appendChild(el("span", "su-q", "(SEO qty " + i.qty + ")"));
           for (const c of i.checks) nm.appendChild(el("span", "su-w", "Check: " + c));
           if (i.cut.length) nm.appendChild(el("span", "su-c", "Left off: " + i.cut.join("; ")));
@@ -876,7 +883,7 @@
     addEventListener("dragover", (e) => { if (isPdf(e)) { e.preventDefault(); drop.classList.add("over"); } });
     addEventListener("dragleave", (e) => { if (!e.relatedTarget) drop.classList.remove("over"); });
     addEventListener("drop", (e) => { if (isPdf(e)) { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); } });
-    return { add, get events() { return evs; } };
+    return { add, mark, get events() { return evs; } };
   }
   // the pasted-list format every label tool already understands
   const toText = (items) => items.map((i) => [i.name, i.desc, i.tags, i.contains ? "Contains: " + i.contains : ""].filter(Boolean).join("\n")).join("\n\n");

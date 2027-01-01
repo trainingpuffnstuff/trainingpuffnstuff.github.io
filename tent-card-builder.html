@@ -346,6 +346,15 @@ textarea.fi { min-height: 66px; line-height: 1.5; }
   .p-logo-text .wm  { font-size: 13pt; font-weight: 300; font-style: italic; letter-spacing: .04em; }
   .p-logo-text .sub { font-size: 6pt; letter-spacing: .3em; text-transform: uppercase; }
 }
+
+/* ── Card navigation ────────────────────────────────────────── */
+#pane { justify-content: safe center !important; gap: 10px !important; }
+#pc-wrap { flex-shrink: 0; }
+#pane-nav { display:flex; align-items:center; gap:14px; font-size:14px; flex-shrink:0; }
+#pane-nav button { width:40px; height:40px; border:1px solid #bbb; border-radius:6px; background:#fff; font:inherit; font-size:22px; line-height:1; cursor:pointer; }
+#pane-nav button:hover:not(:disabled) { border-color:#111; }
+#pane-nav button:disabled { opacity:.35; cursor:default; }
+#nav-pos { min-width:90px; text-align:center; }
 </style>
 </head>
 <body>
@@ -424,6 +433,11 @@ textarea.fi { min-height: 66px; line-height: 1.5; }
 
   <!-- ── Preview pane ──────────────────────────────────────── -->
   <div id="pane">
+    <div id="pane-nav">
+      <button type="button" id="nav-prev" onclick="stepCard(-1)" aria-label="Previous card">&#8249;</button>
+      <span id="nav-pos" aria-live="polite"></span>
+      <button type="button" id="nav-next" onclick="stepCard(1)" aria-label="Next card">&#8250;</button>
+    </div>
     <div id="pane-lbl">Live Preview — 4 × 6 in  ·  Oxford index card  ·  one card per page</div>
 
     <div id="pc-wrap">
@@ -509,7 +523,7 @@ GF | DF</code>
 <div id="print-area"></div>
 
 <!-- ═══════════════════════ JS ═══════════════════════════════ -->
-<script src="seo-upload.js"></script>
+<script src="seo-upload.js?v=2"></script>
 <script>
 /* ── State ────────────────────────────────────────────────── */
 let cards = [
@@ -685,7 +699,7 @@ function importBulk() {
 function addCard() {
   const c = { id: nxtId++, name: '', description: '', allergens: '' };
   cards.push(c);
-  selectCard(c.id);
+  selectCard(c.id, true);
 }
 
 function deleteCard(id, e) {
@@ -696,11 +710,22 @@ function deleteCard(id, e) {
   render();
 }
 
-function selectCard(id) {
+function selectCard(id, edit) {
   sel = id;
   render();
-  setTimeout(() => document.getElementById('f-name').focus(), 50);
+  // only a new, empty card jumps to the form; clicking through the list stays where it is
+  if (edit) setTimeout(() => document.getElementById('f-name').focus(), 50);
 }
+
+// Previous / next, by button or left and right arrow keys
+function stepCard(d) {
+  const c = cards[cards.findIndex(c => c.id === sel) + d];
+  if (c) selectCard(c.id);
+}
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input, textarea, select') || document.getElementById('modal-overlay').classList.contains('open')) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); stepCard(e.key === 'ArrowRight' ? 1 : -1); }
+});
 
 function setField(field, val) {
   const c = cards.find(c => c.id === sel);
@@ -708,7 +733,16 @@ function setField(field, val) {
 }
 
 /* ── Render ───────────────────────────────────────────────── */
-function render() { renderCardList(); renderForm(); renderPreview(); updateSheetCount(); }
+let seoPanel = null;
+function render() { renderCardList(); renderForm(); renderPreview(); updateSheetCount(); renderNav(); }
+
+function renderNav() {
+  const i = cards.findIndex(c => c.id === sel);
+  document.getElementById('nav-pos').textContent = `Card ${i + 1} of ${cards.length}`;
+  document.getElementById('nav-prev').disabled = i <= 0;
+  document.getElementById('nav-next').disabled = i >= cards.length - 1;
+  if (seoPanel) seoPanel.mark(cards[i] && cards[i].src);
+}
 
 function renderCardList() {
   const list = document.getElementById('card-list');
@@ -894,13 +928,18 @@ function doPrint() {
 /* ── Init ─────────────────────────────────────────────────── */
 render();
 
-SEO_UPLOAD.mount(document.getElementById('seo-panel'), {
+seoPanel = SEO_UPLOAD.mount(document.getElementById('seo-panel'), {
+  onPick(item) { const c = cards.find(c => c.src === item); if (c) selectCard(c.id); },
   noun: 'card', title: 'Tent Cards',
   onItems(items, events) {
-    cards = items.map(i => ({ id: nxtId++, name: i.name, description: i.desc,
+    // a dish that already has a card keeps it, so wording edited by hand survives a count change
+    const have = cards.filter(c => c.src);
+    const keep = i => { const k = have.findIndex(c => c.src === i); return k < 0 ? null : have.splice(k, 1)[0]; };
+    const was = sel;
+    cards = items.map(i => keep(i) || ({ id: nxtId++, src: i, name: i.name, description: i.desc,
       allergens: [i.tags, i.contains ? 'Contains: ' + i.contains : ''].filter(Boolean).join('  |  ') }));
     if (!cards.length) cards = [{ id: nxtId++, name: '', description: '', allergens: '' }];
-    sel = cards[0].id;
+    sel = (cards.find(c => c.id === was) || cards[0]).id;
     // full service events get the Events | Catering logo, drop-offs and pickups the Delivery one
     if (events.length) setLogoMode(events.every(e => e.delivery) ? 'delivery' : 'catering');
     render();
